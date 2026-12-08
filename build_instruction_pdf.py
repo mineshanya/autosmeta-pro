@@ -300,5 +300,7 @@ T((ML, H - 24), "АвтоСмета Pro · инструкция пользова
 T((W - MR - 40, H - 24), f"стр. {pageno}", 8, color=GRAY)
 
 doc.subset_fonts()
+# Автор документа — в свойствах PDF (атрибут файла)
+doc.set_metadata({"author": "mineshanya"})
 doc.save(OUT, garbage=3, deflate=True)
 print("PDF сохранён:", OUT, "| страниц:", pageno, "| размер:", os.path.getsize(OUT))
