@@ -18,7 +18,7 @@ from PIL import Image, ImageGrab
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "АвтоСмета_Pro.xlsx")
-SHOTS = os.path.join(tempfile.gettempdir(), "smeta_shots")
+SHOTS = os.path.join(HERE, "Инструкция пользователя", "Скриншоты")
 TMP_XLSX = os.path.join(tempfile.gettempdir(), "render_shots_2x.xlsx")
 os.makedirs(SHOTS, exist_ok=True)
 

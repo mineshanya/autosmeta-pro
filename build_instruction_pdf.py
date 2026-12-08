@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """Сборка PDF-инструкции «АвтоСмета Pro» — прямая вёрстка через PyMuPDF.
-Скриншоты: %TEMP%/smeta_shots/*.png (рендер Excel при зуме 200%)."""
+Скриншоты: Инструкция пользователя/Скриншоты/*.png (рендер Excel при зуме 200%)."""
 import os
 import pymupdf
 
-TEMP = os.environ["TEMP"]
-SHOTS = os.path.join(TEMP, "smeta_shots")
+HERE = os.path.dirname(os.path.abspath(__file__))
+SHOTS = os.path.join(HERE, "Инструкция пользователя", "Скриншоты")
 OUT = r"P:\Projects\Strata_Basalt\Mebel_Calc\Инструкция пользователя\Инструкция_АвтоСмета.pdf"
 
 BLUE = (0.267, 0.447, 0.769)        # 4472C4
