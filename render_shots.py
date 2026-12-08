@@ -1,0 +1,81 @@
+# -*- coding: utf-8 -*-
+"""Перерендер скриншотов листов для PDF-инструкции.
+
+CopyPicture в этой сессии игнорирует зум (окно не на переднем плане), поэтому
+2-кратное разрешение получается честно: временная копия файла с удвоенными
+ширинами колонок, высотами строк и кеглями шрифтов — снимок при 100% даёт
+нативные 2x-пиксели без интерполяции.
+
+Запуск: python render_shots.py, затем python build_instruction_pdf.py.
+"""
+import os
+import tempfile
+
+import openpyxl
+import win32com.client as win32
+from openpyxl.styles import Font
+from PIL import Image, ImageGrab
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(HERE, "АвтоСмета_Pro.xlsx")
+SHOTS = os.path.join(tempfile.gettempdir(), "smeta_shots")
+TMP_XLSX = os.path.join(tempfile.gettempdir(), "render_shots_2x.xlsx")
+os.makedirs(SHOTS, exist_ok=True)
+
+# (лист, диапазон, имя файла) — куски листов, которые показывает инструкция
+SPECS = [
+    ("Настройки", "A1:B17", "st.png"),
+    ("КОНВЕРТАТОР", "A1:O25", "cv.png"),
+    ("ПРАЙС", "B1:N23", "pr_mat.png"),    # титул 4, шапка 5, данные 6–23
+    ("ПРАЙС", "B29:O49", "pr_fur.png"),   # титул 30, шапка 31, данные 32–49
+    ("СМЕТА", "A1:M20", "sm_top.png"),
+    # Итоги СМЕТЫ: титул 56 … ИТОГО 68, рамка до 69
+    ("СМЕТА", "A56:M69", "sm_total.png"),
+    ("КП", "A1:J35", "kp.png"),
+]
+
+
+def doubled_copy():
+    wb = openpyxl.load_workbook(SRC)
+    for ws in wb.worksheets:
+        for letter, dim in list(ws.column_dimensions.items()):
+            if dim.width:
+                dim.width = dim.width * 2
+        for r, dim in list(ws.row_dimensions.items()):
+            if dim.height:
+                dim.height = dim.height * 2
+        ws.sheet_format.defaultRowHeight = 30
+        ws.sheet_format.defaultColWidth = 16.86
+        for row in ws.iter_rows():
+            for cell in row:
+                f = cell.font
+                size = (f.size if f is not None and f.size else 11) * 2
+                if f is None or f.size != size:
+                    cell.font = Font(name=(f.name if f else None), size=size,
+                                     bold=(f.bold if f else None),
+                                     italic=(f.italic if f else None),
+                                     color=(f.color if f else None))
+    wb.save(TMP_XLSX)
+
+
+doubled_copy()
+xl = win32.Dispatch("Excel.Application")
+xl.Visible = False
+xl.DisplayAlerts = False
+try:
+    wb = xl.Workbooks.Open(TMP_XLSX)
+    for sheet, rng, name in SPECS:
+        ws = wb.Worksheets(sheet)
+        ws.Activate()
+        ws.Range(rng).CopyPicture(Appearance=1, Format=2)   # xlScreen, xlBitmap
+        img = ImageGrab.grabclipboard()
+        if not isinstance(img, Image.Image):
+            raise RuntimeError(f"{name}: в буфере обмена нет растрового изображения")
+        path = os.path.join(SHOTS, name)
+        img.save(path)
+        print("рендер:", name, img.size, os.path.getsize(path))
+    wb.Close(False)
+finally:
+    xl.Quit()
+    if os.path.exists(TMP_XLSX):
+        os.remove(TMP_XLSX)
