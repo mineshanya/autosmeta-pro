@@ -6,7 +6,7 @@ Excel-книга для мебельной мастерской: от закуп
 
 ## Скачать
 
-[Последний релиз](https://github.com/mineshanya/autosmeta-pro/releases/latest) — готовая книга для Excel и инструкция пользователя (PDF). Скачай, открой в Excel 2016+ — макросы не нужны.
+[Последний релиз](https://github.com/mineshanya/autosmeta-pro/releases/latest)
 
 ## Как работает
 
