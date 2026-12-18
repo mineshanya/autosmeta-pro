@@ -228,7 +228,7 @@ if _r is not None:
 # Новый тип — одно значение здесь; позиции типа — в каталоге ПРАЙС_ФУРНИТУРА.csv (строки
 # одного типа в блоке ПРАЙСА должны идти подряд — группировка при чтении каталога).
 FURN_TYPES = ["Петля", "Направляющие", "Ручка", "Штанга", "Вешало", "Навес", "Опора",
-              "Кромка", "Профиль", "Лента", "Ящик", "Крепёж", "Электрика", "Рамка", "Доводчик"]
+              "Кромка", "Профиль", "Лента", "Ящик", "Крепёж", "Электрика", "Купе"]
 
 
 def _plate_name(vid, brand, var, thr):
@@ -284,7 +284,7 @@ def _fit_w(texts):
 
 _ALL_NAMES = ([it[0] for it in ITEMS_FURN] + [it[0] for it in ITEMS_USL] + list(_PLATE_NAMES))
 _W_NAME = _fit_w(_ALL_NAMES)                                           # ПРАЙС C; СМЕТА/КП D — наименования
-_W_PRIM = _fit_w(FURN_TYPES + ["Корпус", "Фасады", "Вставка", "—"])   # СМЕТА/КП C — Применение
+_W_PRIM = _fit_w(FURN_TYPES + ["Корпус", "Фасады", "Вставка", "Задняя Стенка", "—"])   # СМЕТА/КП C — Применение
 _W_CONV = _fit_w([it[1] for it in CONV_ITEMS])                         # КОНВЕРТАТОР D — наименования
 
 # ------------------------------------- Раскладка блоков ПРАЙСА и КОНВЕРТАТОРА (§6, §15.1 ТЗ)
@@ -543,19 +543,34 @@ for _k1, _kn in ((K1_1, K1_N), (K2_1, K2_N), (K3_1, K3_N)):
                     border=Border()))
 
 # =============================================================== 1b. КП МИНИ
-# Компактная сводка по проекту — первый лист книги. Все значения — ссылки на СМЕТА
-# (лист не вводят руками: изменилась смета — сводка пересчиталась сама).
+# Компактная сводка по проекту — первый лист книги. Шапка — как у листа КП; все значения
+# — ссылки на СМЕТА (лист не вводят руками: изменилась смета — сводка пересчиталась сама).
 kpm = wb.create_sheet("КП МИНИ", 0)
 kpm.sheet_properties.tabColor = "A9D08E"
 kpm.sheet_view.showGridLines = False
 
-KPM_TOT, KPM_DISC = 3, 4                    # общая стоимость проекта и скидка
-KPM_SV_T = 6                                # титул «ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ»
-KPM_SV_1, KPM_SV_2, KPM_SV_3, KPM_SV_4 = 7, 8, 9, 10
-KPM_ITOGO = 12                              # ИТОГО К ОПЛАТЕ
+# Шапка — те же строки 1–5, что и у листа КП (компановка под узкую сетку B..G)
+put(kpm, "B1", "КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ", font=TITLE, border=False)
+kpm.merge_cells("B1:H1")
+put(kpm, "B2", "=Настройки!$B$13", font=Font(bold=True, size=12), border=False)
+kpm.merge_cells("B2:H2")
+put(kpm, "B3", '=Настройки!$B$14&"  ·  "&Настройки!$B$15', font=NOTE_FONT, border=False)
+kpm.merge_cells("B3:H3")
+put(kpm, "B4", '="Клиент: "&СМЕТА!$D$2', font=Font(size=10), border=False)
+kpm.merge_cells("B4:D4")
+put(kpm, "E4", '="Объект: "&СМЕТА!$H$2', font=Font(size=10), border=False)
+kpm.merge_cells("E4:H4")
+put(kpm, "B5", f'="Дата: "&{_date_str("СМЕТА!$D$3")}', font=Font(size=10), border=False)
+kpm.merge_cells("B5:C5")
+put(kpm, "D5", '="Заказ №: "&СМЕТА!$H$3', font=Font(size=10), border=False)
+kpm.merge_cells("D5:E5")
+put(kpm, "F5", f'="Действ. до: "&{_date_str("(СМЕТА!$D$3+СрокКП)")}', font=Font(size=10), border=False)
+kpm.merge_cells("F5:H5")
 
-put(kpm, "B1", "КП МИНИ — сводка по проекту", font=TITLE, border=False)
-kpm.merge_cells("B1:G1")
+KPM_TOT, KPM_DISC = 7, 8                    # общая стоимость проекта и скидка
+KPM_SV_T = 9                                # титул «ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ»
+KPM_SV_1, KPM_SV_2, KPM_SV_3, KPM_SV_4 = 10, 11, 12, 13
+KPM_ITOGO = 14                              # ИТОГО К ОПЛАТЕ
 
 
 def _kpm_row(r, label, formula, bold=False, fill=None):
@@ -586,13 +601,16 @@ for r, label, s_row in KPM_SV:
 
 _kpm_row(KPM_ITOGO, "ИТОГО К ОПЛАТЕ, ₽", f"=СМЕТА!$I${S_TOT}", bold=True, fill=TOT_FILL)
 
-put(kpm, f"B{KPM_ITOGO + 2}",
+# Синяя рамка вокруг сводки — как у остальных листов (пустая строка 6 сверху, 15 снизу)
+fill_ring(kpm, 6, KPM_ITOGO + 1, 1, 8)
+
+put(kpm, f"B{KPM_ITOGO + 3}",
     "Все значения подтягиваются из СМЕТЫ автоматически; скидка показана со знаком минус.",
     font=NOTE_FONT, border=False)
-kpm.merge_cells(f"B{KPM_ITOGO + 2}:G{KPM_ITOGO + 2}")
+kpm.merge_cells(f"B{KPM_ITOGO + 3}:H{KPM_ITOGO + 3}")
 
-widths(kpm, {"A": 2.5, "B": 16, "C": 12, "D": 12, "E": 12, "F": 16, "G": 2.5})
-print_setup(kpm, f"B1:G{KPM_ITOGO + 2}")
+widths(kpm, {"A": 2.5, "B": 18, "C": 12, "D": 14, "E": 12, "F": 16, "G": 12, "H": 2.5})
+print_setup(kpm, f"B1:H{KPM_ITOGO + 3}")
 
 
 # =============================================================== 2. СМЕТА
@@ -1119,7 +1137,7 @@ LISTS = {
     "J": ("Спис_Тип_Услуг",  ["Услуга"]),   # тип блока УСЛУГИ ПРАЙСА — собственный перечень (решение владельца 08.12.2026)
     "K": ("Спис_Ед",         ["шт", "м²", "пог. м", "лист", "компл"]),
     "L": ("Спис_ДаНет",      ["Да", "Нет"]),
-    "M": ("Спис_Применение", ["Корпус", "Фасады", "Вставка", "—"]),
+    "M": ("Спис_Применение", ["Корпус", "Фасады", "Вставка", "Задняя Стенка", "—"]),
 }
 for col, (rng_name, values) in LISTS.items():
     put(sp, f"{col}4", rng_name, font=Font(bold=True, size=10), border=False)
