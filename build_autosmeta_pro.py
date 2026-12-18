@@ -49,7 +49,7 @@ TOPL  = Alignment(horizontal="center", vertical="top")
 # (вычисляется после чтения CSV, см. «раскладка блоков» ниже). Ёмкость блоков позиций СМЕТА/КП —
 # фиксированная (SM_MAT_N/SM_FUR_N/SM_USL_N); все итоговые строки и ссылки КП выводятся от них.
 SM_MAT_N, SM_FUR_N, SM_USL_N = 15, 20, 10
-# СМЕТА: три блока позиций (без gaps) + промежуточные итоги + обязательные услуги
+# СМЕТА: три блока позиций (без gaps) + промежуточные итоги + дополнительные услуги
 S1_T, S1_H, S1_1 = 5, 6, 7                        # МАТЕРИАЛЫ
 S1_N = S1_1 + SM_MAT_N - 1
 S2_T, S2_H, S2_1 = S1_N + 1, S1_N + 2, S1_N + 3   # ФУРНИТУРА
@@ -59,7 +59,7 @@ S3_N = S3_1 + SM_USL_N - 1
 S_SUM_T = S3_N + 1                                # титул промежуточных итогов
 S_SUM_1, S_SUM_2, S_SUM_3, S_SUM_4, S_SUM_5 = range(S_SUM_T + 1, S_SUM_T + 6)
 #   S_SUM_1 мебель и фурнитура · S_SUM_2 услуги · S_SUM_3 скидка % · S_SUM_4 скидка ₽ · S_SUM_5 со скидкой
-S_OB_T = S_SUM_5 + 1                              # титул обязательных услуг
+S_OB_T = S_SUM_5 + 1                              # титул дополнительных услуг
 S_OB_1, S_OB_2, S_OB_3, S_OB_4, S_OB_5 = range(S_OB_T + 1, S_OB_T + 6)
 #   S_OB_1 замер · S_OB_2 доставка · S_OB_3 подъём · S_OB_4 монтаж % · S_OB_5 монтаж ₽
 S_TOT = S_OB_5 + 1                                # ИТОГО К ОПЛАТЕ
@@ -228,7 +228,7 @@ if _r is not None:
 # Новый тип — одно значение здесь; позиции типа — в каталоге ПРАЙС_ФУРНИТУРА.csv (строки
 # одного типа в блоке ПРАЙСА должны идти подряд — группировка при чтении каталога).
 FURN_TYPES = ["Петля", "Направляющие", "Ручка", "Штанга", "Вешало", "Навес", "Опора",
-              "Кромка", "Профиль", "Лента", "Ящик", "Крепёж", "Электрика"]
+              "Кромка", "Профиль", "Лента", "Ящик", "Крепёж", "Электрика", "Рамка", "Доводчик"]
 
 
 def _plate_name(vid, brand, var, thr):
@@ -285,6 +285,7 @@ def _fit_w(texts):
 _ALL_NAMES = ([it[0] for it in ITEMS_FURN] + [it[0] for it in ITEMS_USL] + list(_PLATE_NAMES))
 _W_NAME = _fit_w(_ALL_NAMES)                                           # ПРАЙС C; СМЕТА/КП D — наименования
 _W_PRIM = _fit_w(FURN_TYPES + ["Корпус", "Фасады", "Вставка", "—"])   # СМЕТА/КП C — Применение
+_W_CONV = _fit_w([it[1] for it in CONV_ITEMS])                         # КОНВЕРТАТОР D — наименования
 
 # ------------------------------------- Раскладка блоков ПРАЙСА и КОНВЕРТАТОРА (§6, §15.1 ТЗ)
 # Ёмкость блока = число строк данных (CSV) + запас, но НЕ МЕНЕЕ MIN_BLOCK_ROWS строк всего.
@@ -466,7 +467,7 @@ for label, t, hdr, k1, kn, s1 in KP_SECTIONS:
                 c.alignment = align
             c.border = BORD
 
-# Порядок блоков итогов — как в СМЕТЕ: сначала промежуточные итоги, затем обязательные услуги.
+# Порядок блоков итогов — как в СМЕТЕ: сначала промежуточные итоги, затем дополнительные услуги.
 # Подписи — слиянием во всю ширину таблицы (начинается с B), значения — в H:I; блок итогов
 # визуально сходится с верхней частью документа, ячейки подписей обводятся целиком.
 KP_LABEL_COLS = ("B", "C", "D", "E", "F", "G")   # подписи B:G, значения H:I
@@ -486,7 +487,7 @@ for r, label, formula, fmt in KP_SUM:
     put(kp, f"H{r}", formula, fmt=fmt, align=RIGHT)
     kp.merge_cells(f"H{r}:I{r}")
 
-block_title(kp, K_OB_T, "ОБЯЗАТЕЛЬНЫЕ УСЛУГИ", 2, 9)
+block_title(kp, K_OB_T, "ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ", 2, 9)
 KP_OB = [
     (K_OB_T + 1, "Замер, ₽",    f"=IF(СМЕТА!$I${S_OB_1}>0,СМЕТА!$I${S_OB_1},\"\")"),
     (K_OB_T + 2, "Доставка, ₽", f"=IF(СМЕТА!$I${S_OB_2}>0,СМЕТА!$I${S_OB_2},\"\")"),
@@ -540,6 +541,59 @@ for _k1, _kn in ((K1_1, K1_N), (K2_1, K2_N), (K3_1, K3_N)):
                     font=Font(color="FFFFFF"),
                     fill=PatternFill("solid", bgColor="FFFFFF"),
                     border=Border()))
+
+# =============================================================== 1b. КП МИНИ
+# Компактная сводка по проекту — первый лист книги. Все значения — ссылки на СМЕТА
+# (лист не вводят руками: изменилась смета — сводка пересчиталась сама).
+kpm = wb.create_sheet("КП МИНИ", 0)
+kpm.sheet_properties.tabColor = "A9D08E"
+kpm.sheet_view.showGridLines = False
+
+KPM_TOT, KPM_DISC = 3, 4                    # общая стоимость проекта и скидка
+KPM_SV_T = 6                                # титул «ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ»
+KPM_SV_1, KPM_SV_2, KPM_SV_3, KPM_SV_4 = 7, 8, 9, 10
+KPM_ITOGO = 12                              # ИТОГО К ОПЛАТЕ
+
+put(kpm, "B1", "КП МИНИ — сводка по проекту", font=TITLE, border=False)
+kpm.merge_cells("B1:G1")
+
+
+def _kpm_row(r, label, formula, bold=False, fill=None):
+    for col in ("B", "C", "D", "E"):
+        put(kpm, f"{col}{r}", None, border=True, fill=fill)
+    put(kpm, f"B{r}", label, font=Font(bold=True, size=12) if bold else LBL,
+        align=RIGHT, fill=fill)
+    kpm.merge_cells(f"B{r}:E{r}")
+    put(kpm, f"F{r}", formula, fmt=MONEY2, align=RIGHT,
+        font=Font(bold=True, size=12) if bold else None, fill=fill)
+    kpm.merge_cells(f"F{r}:G{r}")
+
+
+_kpm_row(KPM_TOT, "Общая стоимость проекта, ₽",
+         f"=СМЕТА!$I${S_SUM_1}+СМЕТА!$I${S_SUM_2}")
+_kpm_row(KPM_DISC, "Скидка на проект, ₽",
+         f'=IF(СМЕТА!$I${S_SUM_4}>0,-СМЕТА!$I${S_SUM_4},"")')
+
+block_title(kpm, KPM_SV_T, "ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ", 2, 7)
+KPM_SV = [
+    (KPM_SV_1, "Замер, ₽",    S_OB_1),
+    (KPM_SV_2, "Доставка, ₽", S_OB_2),
+    (KPM_SV_3, "Подъём, ₽",   S_OB_3),
+    (KPM_SV_4, "Монтаж, ₽",   S_OB_5),
+]
+for r, label, s_row in KPM_SV:
+    _kpm_row(r, label, f'=IF(СМЕТА!$I${s_row}>0,СМЕТА!$I${s_row},"")')
+
+_kpm_row(KPM_ITOGO, "ИТОГО К ОПЛАТЕ, ₽", f"=СМЕТА!$I${S_TOT}", bold=True, fill=TOT_FILL)
+
+put(kpm, f"B{KPM_ITOGO + 2}",
+    "Все значения подтягиваются из СМЕТЫ автоматически; скидка показана со знаком минус.",
+    font=NOTE_FONT, border=False)
+kpm.merge_cells(f"B{KPM_ITOGO + 2}:G{KPM_ITOGO + 2}")
+
+widths(kpm, {"A": 2.5, "B": 16, "C": 12, "D": 12, "E": 12, "F": 16, "G": 2.5})
+print_setup(kpm, f"B1:G{KPM_ITOGO + 2}")
+
 
 # =============================================================== 2. СМЕТА
 sm = wb.create_sheet("СМЕТА")
@@ -677,9 +731,9 @@ for r, label, formula, fmt, fill in SM_SUM:
     sm[f"K{r}"].fill = fill
     sm.merge_cells(f"I{r}:K{r}")
 
-# Обязательные услуги — после промежуточных итогов; флаг «Да/Нет» в столбце E:
+# Дополнительные услуги — после промежуточных итогов; флаг «Да/Нет» в столбце E:
 # «Нет» обнуляет услугу, и она автоматически исключается из ИТОГО.
-block_title(sm, S_OB_T, "ОБЯЗАТЕЛЬНЫЕ УСЛУГИ", 2, 11)
+block_title(sm, S_OB_T, "ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ", 2, 11)
 SM_OB = [
     (S_OB_1, "Замер, ₽",                  f'=IF($E{S_OB_1}="Нет",0,ЗамерПоУм)',    MONEY2, IN_FILL),
     (S_OB_2, "Доставка, ₽",               f'=IF($E{S_OB_2}="Нет",0,ДоставкаПоУм)', MONEY2, IN_FILL),
@@ -723,7 +777,7 @@ put(sm, f"B{S_NOTE}",
     "количество — счётчиком.\n"
     "Список артиклов подбирается автоматически под выбранную плиту (если бренд «—» — артикул "
     "введите вручную); ед., цена, сумма и номер заполняются сами.\n"
-    "В «ОБЯЗАТЕЛЬНЫХ УСЛУГАХ» — флаг Да/Нет: «Нет» убирает услугу из итога; вписанная вручную "
+    "В «ДОПОЛНИТЕЛЬНЫХ УСЛУГАХ» — флаг Да/Нет: «Нет» убирает услугу из итога; вписанная вручную "
     "сумма перекрывает флаг.\n"
     "Маржа видна для контроля; закупка и ключ артикулов скрыты — они для внутреннего расчёта.",
     font=NOTE_FONT, border=False)
@@ -955,7 +1009,7 @@ cv.merge_cells(f"B{C_N + 3}:O{C_N + 3}")
 cv[f"B{C_N + 3}"].alignment = Alignment(wrap_text=True, vertical="top", horizontal="left")
 cv.row_dimensions[C_N + 3].height = 48
 
-widths(cv, {"A": 2.5, "B": 5, "C": 12, "D": 42, "E": 10, "F": 11, "G": 10, "H": 10,
+widths(cv, {"A": 2.5, "B": 5, "C": 12, "D": max(42, _W_CONV), "E": 10, "F": 11, "G": 10, "H": 10,
             "I": 11, "J": 13, "K": 8, "L": 10, "M": 12, "N": 13, "O": 2.5})   # O — тонкий правый жёлоб
 cv.sheet_format.defaultRowHeight = 15
 cv.row_dimensions[C_HDR].height = 30
