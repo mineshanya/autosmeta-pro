@@ -8,9 +8,11 @@ let
         try Excel.Workbook(File.Contents([Folder Path] & [Name]), null, true){[Item = "Сводка", Kind = "Sheet"]}[Data]
         otherwise null),
     БезПустых = Table.SelectRows(Сводки, each [Сводка] <> null),
-    СНужными = Table.TransformColumns(БезПустых, {{"Сводка",
-        each Table.SelectColumns(_, {"Проект", "Клиент", "Материалы", "Фурнитура", "Услуги", "Итого"}, MissingField.UseNull)}}),
-    Развёрнуто = Table.ExpandTableColumn(СНужными, "Сводка",
+    // Excel.Workbook не всегда поднимает первую строку в заголовки:
+    // если в таблице 2+ строк — первая строка и есть заголовок, поднимаем её
+    СЗаголовками = Table.TransformColumns(БезПустых, {{"Сводка",
+        each if Table.RowCount(_) > 1 then Table.PromoteHeaders(_) else _}}),
+    Развёрнуто = Table.ExpandTableColumn(СЗаголовками, "Сводка",
         {"Проект", "Клиент", "Материалы", "Фурнитура", "Услуги", "Итого"},
         {"Проект", "Клиент", "Материалы", "Фурнитура", "Услуги", "Итого"}),
     ТолькоЗаполненные = Table.SelectRows(Развёрнуто, each [Проект] <> null and [Проект] <> ""),
