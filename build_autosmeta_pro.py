@@ -407,9 +407,9 @@ kp.sheet_view.showGridLines = False
 
 put(kp, "B1", "КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ", font=TITLE, border=False)
 kp.merge_cells("B1:I1")
-put(kp, "B2", "=Настройки!$B$13", font=Font(bold=True, size=12), border=False)
+put(kp, "B2", "=Настройки!$B$14", font=Font(bold=True, size=12), border=False)
 kp.merge_cells("B2:I2")
-put(kp, "B3", '=Настройки!$B$14&"  ·  "&Настройки!$B$15', font=NOTE_FONT, border=False)
+put(kp, "B3", '=Настройки!$B$15&"  ·  "&Настройки!$B$16', font=NOTE_FONT, border=False)
 kp.merge_cells("B3:I3")
 # Шапка — пары «метка: значение» в объединённых ячейках (в узких колонках метки обрезаются).
 put(kp, "B4", '="Клиент: "&СМЕТА!$D$2', font=Font(size=10), border=False)
@@ -511,10 +511,10 @@ kp[f"I{K_TOT}"].fill = TOT_FILL
 kp.merge_cells(f"H{K_TOT}:I{K_TOT}")
 
 # Плашка реквизитов компании — внизу, под рамкой
-put(kp, f"B{K_INFO}", "=Настройки!$B$13", font=Font(bold=True, size=11), border=False)
-put(kp, f"B{K_INFO + 1}", "=Настройки!$B$17", font=NOTE_FONT, border=False)
-put(kp, f"B{K_INFO + 2}", '=Настройки!$B$14&"  ·  "&Настройки!$B$15', font=NOTE_FONT, border=False)
-put(kp, f"B{K_INFO + 3}", '="ИНН "&Настройки!$B$16', font=NOTE_FONT, border=False)
+put(kp, f"B{K_INFO}", "=Настройки!$B$14", font=Font(bold=True, size=11), border=False)
+put(kp, f"B{K_INFO + 1}", "=Настройки!$B$18", font=NOTE_FONT, border=False)
+put(kp, f"B{K_INFO + 2}", '=Настройки!$B$15&"  ·  "&Настройки!$B$16', font=NOTE_FONT, border=False)
+put(kp, f"B{K_INFO + 3}", '="ИНН "&Настройки!$B$17', font=NOTE_FONT, border=False)
 
 widths(kp, {"A": 2.5, "B": 5, "C": _W_PRIM, "D": _W_NAME, "E": 22, "F": 11, "G": 9, "H": 13,
             "I": 14, "J": 2.5})   # C/D — от содержимого; F — 11: шапка «Ед. изм.» (8 знаков)
@@ -552,9 +552,9 @@ kpm.sheet_view.showGridLines = False
 # Шапка — те же строки 1–5, что и у листа КП (компановка под узкую сетку B..G)
 put(kpm, "B1", "КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ", font=TITLE, border=False)
 kpm.merge_cells("B1:H1")
-put(kpm, "B2", "=Настройки!$B$13", font=Font(bold=True, size=12), border=False)
+put(kpm, "B2", "=Настройки!$B$14", font=Font(bold=True, size=12), border=False)
 kpm.merge_cells("B2:H2")
-put(kpm, "B3", '=Настройки!$B$14&"  ·  "&Настройки!$B$15', font=NOTE_FONT, border=False)
+put(kpm, "B3", '=Настройки!$B$15&"  ·  "&Настройки!$B$16', font=NOTE_FONT, border=False)
 kpm.merge_cells("B3:H3")
 put(kpm, "B4", '="Клиент: "&СМЕТА!$D$2', font=Font(size=10), border=False)
 kpm.merge_cells("B4:D4")
@@ -1088,11 +1088,12 @@ SET_ROWS = [
     (10, "Замер по умолчанию, ₽",              2000,  MONEY2, "Счёт_Крупные"),
     (11, "Срок действия КП, дн.",              14,    None,  "Счёт_Мелкие"),
     (12, "Монтаж считать от суммы",           "От суммы со скидкой", None, "Спис_МонтажБаза"),
-    (13, "Наименование компании",              "Мебельная мастерская «Дубрава»", None, None),
-    (14, "Телефон",                            "+7 900 000-00-00", None, None),
-    (15, "E-mail",                             "info@dubrava.ru", None, None),
-    (16, "ИНН",                                "7700000000", None, None),
-    (17, "Адрес",                              "г. Москва, ул. Столярная, 1", None, None),
+    # строка 13 — пустая (разделитель перед реквизитами, как строка 5 между методом и скидкой)
+    (14, "Наименование компании",              "Мебельная мастерская «Дубрава»", None, None),
+    (15, "Телефон",                            "+7 900 000-00-00", None, None),
+    (16, "E-mail",                             "info@dubrava.ru", None, None),
+    (17, "ИНН",                                "7700000000", None, None),
+    (18, "Адрес",                              "г. Москва, ул. Столярная, 1", None, None),
 ]
 for r, label, default, fmt, dvsrc in SET_ROWS:
     put(st, f"A{r}", label, font=LBL, border=False)
@@ -1100,30 +1101,21 @@ for r, label, default, fmt, dvsrc in SET_ROWS:
     put(st, f"B{r}", _set_val(label, default, r in _SET_NUM_ROWS), fmt=fmt, fill=fill)
     if dvsrc:
         dv_list(st, dvsrc, f"B{r}")
-st.row_dimensions[17].height = 30   # строка «Адрес» — вдвое выше остальных
+st.row_dimensions[18].height = 30   # строка «Адрес» — вдвое выше остальных
 # Строка «Адрес» — выравнивание по верхнему краю
-for _a in ("A17", "B17"):
+for _a in ("A18", "B18"):
     st[_a].alignment = Alignment(vertical="top")
 
-# База монтажа (B12) — прямой выбор из двух вариантов; источник списка — два значения в
-# скрытых D12:E12 (именованный диапазон Спис_МонтажБаза; см. NAMES ниже).
+# База монтажа (B12) — прямой выбор из двух вариантов, выравнивание по левому краю;
+# источник списка — два значения в скрытых D12:E12 (именованный диапазон Спис_МонтажБаза; см. NAMES ниже).
 st["D12"] = "От суммы со скидкой"
 st["E12"] = "От суммы до скидки"
 for _c in ("D", "E"):
     st.column_dimensions[_c].width = 22
     st.column_dimensions[_c].hidden = True
+st["B12"].alignment = Alignment(horizontal="left", vertical="center")
 
-# Блок реквизитов компании (A13:B17) — визуально отдельно от параметров заказа: нейтральная
-# подложка и разделительная линия сверху (строка 12 — последний параметр).
-_rec_fill = PatternFill("solid", fgColor="F2F2F2")
-for _r in range(13, 18):
-    st[f"A{_r}"].fill = _rec_fill
-    st[f"B{_r}"].fill = _rec_fill
-st["A13"].border = Border(top=Side(style="medium", color="4472C4"))
-st["B13"].border = Border(top=Side(style="medium", color="4472C4"),
-                          left=thin, right=thin, bottom=thin)
-
-put(st, "A19", "Как пользоваться:", font=Font(bold=True, size=11), border=False)
+put(st, "A20", "Как пользоваться:", font=Font(bold=True, size=11), border=False)
 HOWTO = [
     "1. Закупка — в КОНВЕРТАТОРЕ: плита — за лист; книга сама переводит всё в рабочие единицы (м², штуки, пог. м).",
     "2. Каталог позиций и цен — в ПРАЙСЕ: плита — Вид, Бренд, Толщина; фурнитура и услуги — строки своих блоков.",
@@ -1132,10 +1124,10 @@ HOWTO = [
     "5. Значения по умолчанию всей книги задаются на этом листе: наценка, округление, скидка, доставка, подъём, замер, монтаж и его база (от суммы со скидкой или до скидки), срок КП и реквизиты компании.",
 ]
 for i, t in enumerate(HOWTO):
-    put(st, f"A{20 + i}", t, font=NOTE_FONT, border=False)
+    put(st, f"A{21 + i}", t, font=NOTE_FONT, border=False)
 
 widths(st, {"A": 46, "B": 40})
-print_setup(st, "A1:B24")
+print_setup(st, "A1:B25")
 
 # =============================================================== 6. СПРАВОЧНИКИ
 sp = wb.create_sheet("СПРАВОЧНИКИ")
