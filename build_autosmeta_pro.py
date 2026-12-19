@@ -1106,14 +1106,14 @@ st.row_dimensions[18].height = 30   # строка «Адрес» — вдвое
 for _a in ("A18", "B18"):
     st[_a].alignment = Alignment(vertical="top")
 
-# База монтажа (B12) — прямой выбор из двух вариантов, выравнивание по левому краю;
+# База монтажа (B12) — прямой выбор из двух вариантов, выравнивание по правому краю;
 # источник списка — два значения в скрытых D12:E12 (именованный диапазон Спис_МонтажБаза; см. NAMES ниже).
 st["D12"] = "От суммы со скидкой"
 st["E12"] = "От суммы до скидки"
 for _c in ("D", "E"):
     st.column_dimensions[_c].width = 22
     st.column_dimensions[_c].hidden = True
-st["B12"].alignment = Alignment(horizontal="left", vertical="center")
+st["B12"].alignment = Alignment(horizontal="right", vertical="center")
 
 put(st, "A20", "Как пользоваться:", font=Font(bold=True, size=11), border=False)
 HOWTO = [
