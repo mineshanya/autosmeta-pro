@@ -18,7 +18,7 @@ from openpyxl.workbook.defined_name import DefinedName
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TARGET = sys.argv[1] if len(sys.argv) > 1 else "full"  # «full» — полная книга (по умолчанию), «price» — только ПРАЙС.xlsx
-OUT = os.path.join(HERE, "ПРАЙС.xlsx") if TARGET == "price" else os.path.join(HERE, "Собранная смета", "АвтоСмета_Pro.xlsx")
+OUT = os.path.join(HERE, "Собранная смета", "ПРАЙС.xlsx") if TARGET == "price" else os.path.join(HERE, "Собранная смета", "АвтоСмета_Pro.xlsx")
 BASE_DIR = os.path.join(HERE, "База артикулов материалов")
 
 # ------------------------------------- цветовая система (стандартная тема Office)
