@@ -1,4 +1,7 @@
 __pycache__/
 *.pyc
 ~$*.xlsx
-*.tmp_tmp_*
+*.tmp
+_tmp_*
+_kp_backup*.xlsx
+
