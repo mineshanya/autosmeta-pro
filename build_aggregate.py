@@ -94,7 +94,11 @@ COMP_SUB = "  ·  ".join(x for x in (str(nv("B15") or ""), str(nv("B16") or ""))
 pw.close()
 
 # ---------- 2) Скан заказов + чтение «Сводки» через COM ----------
-orders = sorted(glob.glob(ORDER_GLOB))
+# Шаблон «АвтоСмета_Pro_Проект.xlsx» (точное имя без суффикса) — мастер для копирования,
+# не заказ; пропускаем его. Заказы — копии с суффиксами («...Проект 1.xlsx», «... (2).xlsx»).
+TEMPLATE_NAME = "АвтоСмета_Pro_Проект.xlsx"
+orders = sorted(p for p in glob.glob(ORDER_GLOB)
+                if os.path.basename(p) != TEMPLATE_NAME)
 if not orders:
     raise SystemExit("В «Собранная смета» не найдено файлов заказов «АвтоСмета_Pro_Проект*.xlsx».")
 pythoncom.CoInitialize()
