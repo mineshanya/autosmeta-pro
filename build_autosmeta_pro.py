@@ -1292,30 +1292,25 @@ _zone_a_end = max(_zone_a_end, max(spr_end(len(v)) for _, v in COUNTERS.values()
 print_setup(sp, f"A1:Q{_zone_a_end}", "landscape")
 
 # =============================================================== TARGET=order: лист «Сводка»
-# Шаблон заказа «АвтоСмета_Pro_Проект.xlsx»: лист «Сводка» — источник данных для агрегатора
-# «КП Общее» (он сканирует папку и читает «Сводку» из каждого файла заказа). Справочные
-# листы здесь — снимок цен (позже их обновляет Power Query из ПРАЙС.xlsx), прячем их:
+# Шаблон заказа «АвтоСмета_Pro_Проект.xlsx»: лист «Сводка» — ЧИСТАЯ ТАБЛИЦА для Power Query.
+# Агрегатор «КП Общее» вытаскивает её из каждого заказа запросом PQ (настройка:
+# «Собранная смета\PQ_инструкция.md») и грузит в лист «Данные». Строка 1 — заголовки,
+# строка 2 — значения, больше на листе ничего: столбцы не переименовывать, строк над
+# таблицей и справа от неё не добавлять. Справочные листы здесь — снимок цен, прячем:
 # пользователь работает в СМЕТА / КП / КП МИНИ.
 if TARGET == "order":
     sv = wb.create_sheet("Сводка", 3)   # сразу после СМЕТА
     sv.sheet_properties.tabColor = "7030A0"
     sv.sheet_view.showGridLines = False
-    put(sv, "B1", "СВОДКА — данные для агрегатора «КП Общее»", font=TITLE, border=False)
-    put(sv, "B3", "Проект", font=LBL, align=RIGHT, border=False)
-    put(sv, "D3", "=IF('СМЕТА'!H2<>\"\",'СМЕТА'!H2,IF('СМЕТА'!D2<>\"\",'СМЕТА'!D2,\"—\"))", border=False)
-    put(sv, "B4", "Клиент", font=LBL, align=RIGHT, border=False)
-    put(sv, "D4", "='СМЕТА'!D2", border=False)
-    put(sv, "B5", "Заказ №", font=LBL, align=RIGHT, border=False)
-    put(sv, "D5", "='СМЕТА'!H3", border=False)
-    put(sv, "B7", "Материалы, ₽", font=LBL, align=RIGHT)
-    put(sv, "D7", f"=SUM('СМЕТА'!I{S1_1}:I{S1_N})", fmt=MONEY2, align=RIGHT)
-    put(sv, "B8", "Фурнитура, ₽", font=LBL, align=RIGHT)
-    put(sv, "D8", f"=SUM('СМЕТА'!I{S2_1}:I{S2_N})", fmt=MONEY2, align=RIGHT)
-    put(sv, "B9", "Услуги, ₽", font=LBL, align=RIGHT)
-    put(sv, "D9", f"=SUM('СМЕТА'!I{S3_1}:I{S3_N})", fmt=MONEY2, align=RIGHT)
-    put(sv, "B10", "Итого (товар), ₽", font=LBL, align=RIGHT)
-    put(sv, "D10", "=SUM(D7:D9)", fmt=MONEY2, font=Font(bold=True, size=10), align=RIGHT, fill=TOT_FILL)
-    for _c, _w in (("A", 2.5), ("B", 20), ("C", 2), ("D", 16)):
+    for _i, _h in enumerate(("Проект", "Клиент", "Материалы", "Фурнитура", "Услуги", "Итого")):
+        put(sv, f"{chr(65 + _i)}1", _h, fill=HDR_FILL, font=HDR_FONT, align=CTR)
+    put(sv, "A2", "=IF('СМЕТА'!H2<>\"\",'СМЕТА'!H2,IF('СМЕТА'!D2<>\"\",'СМЕТА'!D2,\"—\"))")
+    put(sv, "B2", "='СМЕТА'!D2")
+    put(sv, "C2", f"=SUM('СМЕТА'!I{S1_1}:I{S1_N})", fmt=MONEY2, align=RIGHT)
+    put(sv, "D2", f"=SUM('СМЕТА'!I{S2_1}:I{S2_N})", fmt=MONEY2, align=RIGHT)
+    put(sv, "E2", f"=SUM('СМЕТА'!I{S3_1}:I{S3_N})", fmt=MONEY2, align=RIGHT)
+    put(sv, "F2", "=SUM(C2:E2)", fmt=MONEY2, font=Font(bold=True, size=10), align=RIGHT, fill=TOT_FILL)
+    for _c, _w in (("A", 28), ("B", 22), ("C", 14), ("D", 14), ("E", 14), ("F", 14)):
         sv.column_dimensions[_c].width = _w
     for _s in ("ПРАЙС", "КОНВЕРТАТОР", "Настройки", "СПРАВОЧНИКИ"):
         wb[_s].sheet_state = "hidden"
