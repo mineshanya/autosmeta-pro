@@ -15,8 +15,8 @@ from openpyxl.formatting.rule import FormulaRule, Rule
 from openpyxl.styles.differential import DifferentialStyle
 from openpyxl.workbook.defined_name import DefinedName
 
-OUT = "АвтоСмета_Pro.xlsx"
 HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "Собранная смета", "АвтоСмета_Pro.xlsx")
 BASE_DIR = os.path.join(HERE, "База артикулов материалов")
 
 # ------------------------------------- цветовая система (стандартная тема Office)
@@ -1354,6 +1354,7 @@ for ws in wb.worksheets:
 if _bad:
     raise SystemExit("Дисбаланс скобок в формулах:\n" + "\n".join(_bad[:10]))
 
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
 wb.save(OUT)
 print(f"Сохранено: {OUT}")
 print("Листы:", wb.sheetnames)

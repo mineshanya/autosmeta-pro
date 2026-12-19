@@ -19,7 +19,7 @@ import sys
 import win32com.client as win32
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "АвтоСмета_Pro.xlsx")
+SRC = os.path.join(HERE, "Собранная смета", "АвтоСмета_Pro.xlsx")
 TOL = 0.01  # допуск сверки
 
 CHECKS = [

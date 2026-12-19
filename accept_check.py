@@ -24,7 +24,7 @@ import win32com.client as win32
 from openpyxl.utils import get_column_letter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "АвтоСмета_Pro.xlsx")
+SRC = os.path.join(HERE, "Собранная смета", "АвтоСмета_Pro.xlsx")
 PROBES = [3390099, 21100, 3500, 999, 500, 0, -500, -2611, -3390099, -999]
 MONEY_RE = re.compile(r'^-?\d{1,3}(?:[ \u00a0]\d{3})*,\d{2}\u00a0₽$')
 
