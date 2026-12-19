@@ -1,9 +1,9 @@
 let
     Источник = Folder.Files("P:\Projects\Strata_Basalt\Mebel_Calc\Собранная смета"),
+    // все файлы смет в папке: имя начинается с «АвтоСмета_Pro» (без исключений)
     Заказы = Table.SelectRows(Источник, each
         [Extension] = ".xlsx"
-        and Text.StartsWith([Name], "АвтоСмета_Pro_Проект")
-        and [Name] <> "АвтоСмета_Pro_Проект.xlsx"),
+        and Text.StartsWith([Name], "АвтоСмета_Pro")),
     Сводки = Table.AddColumn(Заказы, "Сводка", each
         try Excel.Workbook(File.Contents([Folder Path] & [Name]), null, true){[Item = "Сводка", Kind = "Sheet"]}[Data]
         otherwise null),

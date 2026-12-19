@@ -21,7 +21,9 @@ TARGET = sys.argv[1] if len(sys.argv) > 1 else "full"  # full — полная �
 if TARGET == "price":
     OUT = os.path.join(HERE, "Собранная смета", "ПРАЙС.xlsx")
 elif TARGET == "order":
-    OUT = os.path.join(HERE, "Собранная смета", "АвтоСмета_Pro_Проект.xlsx")
+    # Шаблон заказа живёт в КОРНЕ проекта (не в «Собранная смета»): PQ сканирует
+    # «Собранная смета» и должен брать там все файлы «АвтоСмета_Pro*» без исключений.
+    OUT = os.path.join(HERE, "АвтоСмета_Pro_Проект.xlsx")
 else:
     OUT = os.path.join(HERE, "Собранная смета", "АвтоСмета_Pro.xlsx")
 BASE_DIR = os.path.join(HERE, "База артикулов материалов")
@@ -1312,6 +1314,7 @@ if TARGET == "order":
     put(sv, "F2", "=SUM(C2:E2)", fmt=MONEY2, font=Font(bold=True, size=10), align=RIGHT, fill=TOT_FILL)
     for _c, _w in (("A", 28), ("B", 22), ("C", 14), ("D", 14), ("E", 14), ("F", 14)):
         sv.column_dimensions[_c].width = _w
+    sv.sheet_state = "hidden"   # «Сводка» — технический лист (её читает PQ), от пользователя скрыт
     for _s in ("ПРАЙС", "КОНВЕРТАТОР", "Настройки", "СПРАВОЧНИКИ"):
         wb[_s].sheet_state = "hidden"
 
