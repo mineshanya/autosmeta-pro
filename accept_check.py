@@ -107,6 +107,10 @@ def main():
                     cell = ur.Cells.Item(r + 1, c + 1)
                     if cell.MergeCells or cell.WrapText:
                         continue
+                    # Скрытые колонки (служебные источники выпадающих списков) невидимы —
+                    # видимого обрыва в них быть не может, пропускаем.
+                    if ws.Columns.Item(cell.Column).Hidden:
+                        continue
                     if c + 1 < cols and vals[r][c + 1] not in (None, ""):
                         # ЖЁСТКО (правило владельца: во всём файле колонка с данными шире самого
                         # длинного значения). Обрыв виден, когда сосед справа занят; потребность в
