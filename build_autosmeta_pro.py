@@ -309,20 +309,22 @@ def _block_rows(n, reserve=RESERVE_ROWS):
     return max(n + reserve, MIN_BLOCK_ROWS)
 
 
-# ПРАЙС: МАТЕРИАЛЫ / ФУРНИТУРА / УСЛУГИ (сетка БЕЗ пустых строк между разделами)
+# ПРАЙС разделён на 3 листа (решение владельца 20.12.2026): МАТЕРИАЛЫ, ФУРНИТУРА, УСЛУГИ.
+# Раскладка каждого листа одинакова: титул (1), плашка наценки (2), пустая (3),
+# титул блока (4), шапка (5), данные (6..). В заказе — те же три листа-слепка.
 P0_T, P0_H, P0_1 = 4, 5, 6
 P0_N = P0_1 + _block_rows(len(ITEMS_PLATE)) - 1
-P1_T, P1_H, P1_1 = P0_N + 2, P0_N + 3, P0_N + 4
+P1_T, P1_H, P1_1 = 4, 5, 6
 P1_N = P1_1 + _block_rows(len(ITEMS_FURN)) - 1
-P2_T, P2_H, P2_1 = P1_N + 2, P1_N + 3, P1_N + 4
+P2_T, P2_H, P2_1 = 4, 5, 6
 P2_N = P2_1 + _block_rows(len(ITEMS_USL)) - 1
 # КОНВЕРТАТОР
 C_HDR, C_1 = 4, 5
 C_N = C_1 + _block_rows(len(CONV_ITEMS), CONV_RESERVE_ROWS) - 1
 
-R_MAT  = f"'ПРАЙС'!$C${P0_1}:$N${P0_N}"
-R_PR1  = f"'ПРАЙС'!$C${P1_1}:$O${P1_N}"
-R_PR2  = f"'ПРАЙС'!$C${P2_1}:$O${P2_N}"
+R_MAT  = f"'МАТЕРИАЛЫ'!$C${P0_1}:$N${P0_N}"
+R_PR1  = f"'ФУРНИТУРА'!$C${P1_1}:$O${P1_N}"
+R_PR2  = f"'УСЛУГИ'!$C${P2_1}:$O${P2_N}"
 CONV_NAME  = f"'КОНВЕРТАТОР'!$D${C_1}:$D${C_N}"
 CONV_PRICE = f"'КОНВЕРТАТОР'!$N${C_1}:$N${C_N}"
 CONV_UNIT  = f"'КОНВЕРТАТОР'!$L${C_1}:$L${C_N}"
@@ -379,8 +381,8 @@ def print_setup(ws, area, orient="portrait"):
     ws.page_setup.fitToHeight = 0
     ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
     ws.print_options.horizontalCentered = True
-    ws.page_margins = PageMargins(left=0.4, right=0.4, top=0.5, bottom=0.5,
-                                  header=0.2, footer=0.2)
+    ws.page_margins = PageMargins(left=0.3937, right=0.3937, top=0.3937, bottom=0.3937,
+                                  header=0.3937, footer=0.3937)  # поля 1 см везде (гайдлайн 20.12.2026)
     ws.print_area = area
 
 
@@ -696,16 +698,17 @@ for label, t, hdr, s1, sn, pr_range, dv_name, samples in SM_BLOCKS:
             sm[f"E{r}"] = sample[2]
         sm[f"G{r}"] = sample[3]
     if label == "ФУРНИТУРА":
-        # Каскад наименований: значения ищутся ПРЯМО по блоку ФУРНИТУРА листа ПРАЙС —
-        # MATCH находит первую позицию типа из столбца C (столбец D блока), OFFSET возвращает
-        # непрерывную группу этого типа (высота = COUNTIF числа позиций типа). Дублирующих
-        # списков в СПРАВОЧНИКАХ нет. Строки одного типа в блоке идут подряд (группировка в
-        # загрузчике каталога). Пустая ячейка C или тип без позиций в каталоге -> пустой
-        # список -> свободный ввод. Границы блока — фактические концы P1_1:P1_N.
+        # Каскад наименований: значения ищутся ПРЯМО по блоку ФУРНИТУРА (отдельный лист
+        # после разделки ПРАЙСА 20.12.2026) — MATCH находит первую позицию типа из столбца C
+        # (столбец D блока), OFFSET возвращает непрерывную группу этого типа (высота =
+        # COUNTIF числа позиций типа). Дублирующих списков в СПРАВОЧНИКАХ нет. Строки одного
+        # типа в блоке идут подряд (группировка в загрузчике каталога). Пустая ячейка C или
+        # тип без позиций в каталоге -> пустой список -> свободный ввод. Границы блока —
+        # фактические концы P1_1:P1_N.
         # Разделители аргументов — ТОЛЬКО запятые: xlsx хранит формулы с запятыми; точка с
         # запятой в formula1 заставляет Excel отказаться открывать файл (ТЗ §14).
-        _fn_rng = f"'ПРАЙС'!$C${P1_1}:$C${P1_N}"   # столбец C блока — наименования
-        _ft_rng = f"'ПРАЙС'!$D${P1_1}:$D${P1_N}"   # столбец D блока — типы
+        _fn_rng = f"'ФУРНИТУРА'!$C${P1_1}:$C${P1_N}"   # столбец C блока — наименования
+        _ft_rng = f"'ФУРНИТУРА'!$D${P1_1}:$D${P1_N}"   # столбец D блока — типы
         dv = DataValidation(type="list", allow_blank=True, showErrorMessage=False,
                             formula1=(f'=IF($C{s1}="","",OFFSET(INDEX({_fn_rng},'
                                       f'MATCH($C{s1},{_ft_rng},0)),0,0,'
@@ -830,14 +833,19 @@ sm.add_table(Table(displayName="Таб_ФУР", ref=f"B{S2_H}:K{S2_N}"))
 sm.add_table(Table(displayName="Таб_УСЛ", ref=f"B{S3_H}:K{S3_N}"))
 
 # =============================================================== 3. ПРАЙС
-pr = wb.create_sheet("ПРАЙС")
-pr.sheet_properties.tabColor = "ED7D31"
-
-put(pr, "B1", "ПРАЙС — каталог продажи.", font=TITLE, border=False)
-pr.merge_cells("B1:N1")
-put(pr, "B2", '="Базовая наценка: "&БазоваяНаценка&" %  ·  округление до: "&Округление&" ₽"',
-    font=Font(bold=True, size=10, color="4472C4"), border=False)
-pr.merge_cells("B2:N2")
+PRS = {}
+for _nm, _last in (("МАТЕРИАЛЫ", "N"), ("ФУРНИТУРА", "O"), ("УСЛУГИ", "O")):
+    _s = wb.create_sheet(_nm)
+    _s.sheet_properties.tabColor = "ED7D31"
+    put(_s, "B1", f"{_nm} — каталог продажи.", font=TITLE, border=False)
+    _s.merge_cells(f"B1:{_last}1")
+    put(_s, "B2", '="Базовая наценка: "&БазоваяНаценка&" %  ·  округление до: "&Округление&" ₽"',
+        font=Font(bold=True, size=10, color="4472C4"), border=False)
+    _s.merge_cells(f"B2:{_last}2")
+    _s.sheet_format.defaultRowHeight = 15
+    PRS[_nm] = _s
+mat, fur, usl = PRS["МАТЕРИАЛЫ"], PRS["ФУРНИТУРА"], PRS["УСЛУГИ"]
+pr = mat
 
 # --- блок МАТЕРИАЛЫ (плиты): наименование собирается из подтипов-списков
 block_title(pr, P0_T, "МАТЕРИАЛЫ", 2, 14)
@@ -900,6 +908,7 @@ PR_BLOCKS = [
 ]
 
 for label, t, hdr, p1, pn, items, tbl in PR_BLOCKS:
+    pr = PRS[label]
     block_title(pr, t, label, 2, 15)
     header_row(pr, hdr, PR_HEADERS, val=TOPL, wrap=True)
     for r in range(p1, pn + 1):
@@ -950,9 +959,9 @@ for label, t, hdr, p1, pn, items, tbl in PR_BLOCKS:
                     font=Font(color="9C0006"), fill=PatternFill("solid", bgColor="FFC7CE"),
                     stopIfTrue=False))
 
-fill_ring(pr, 3, P0_N + 1, 1, 15)    # A..O вокруг блока МАТЕРИАЛЫ (таблица B..N)
-fill_ring(pr, P0_N + 1, P1_N + 1, 1, 16)   # ФУРНИТУРА (таблица B..O)
-fill_ring(pr, P1_N + 1, P2_N + 1, 1, 16)   # УСЛУГИ (таблица B..O)
+fill_ring(mat, 3, P0_N + 1, 1, 15)   # A..O вокруг МАТЕРИАЛОВ (таблица B..N)
+fill_ring(fur, 3, P1_N + 1, 1, 16)   # A..P вокруг ФУРНИТУРЫ (таблица B..O)
+fill_ring(usl, 3, P2_N + 1, 1, 16)   # A..P вокруг УСЛУГ (таблица B..O)
 
 # Примечание — по образцу КОНВЕРТАТОРА: перенос по предложениям, слияние B:O,
 # перенос по ширине, высота под строки.
@@ -968,12 +977,18 @@ pr.merge_cells(f"B{P2_N + 3}:O{P2_N + 3}")
 pr[f"B{P2_N + 3}"].alignment = Alignment(wrap_text=True, vertical="top", horizontal="left")
 pr.row_dimensions[P2_N + 3].height = 60
 
-widths(pr, {"A": 2.5, "B": 5, "C": _W_NAME, "D": 18, "E": 31, "F": 11, "G": 13, "H": 9,   # C — от содержимого (длиннейшее наименование каталога); D — 18: «МДФ Плёнка ПВХ»
-            "I": 11, "J": 12, "K": 11, "L": 13, "M": 11, "N": 10, "O": 10, "P": 2.5})   # J — перенос шапки влезает в 30 пт
-pr.sheet_format.defaultRowHeight = 15
-for _r in (P0_H, P1_H, P2_H):
-    pr.row_dimensions[_r].height = 30
-print_setup(pr, f"A1:P{P2_N + 3}", "landscape")
+widths(mat, {"A": 2.5, "B": 5, "C": _W_NAME, "D": 18, "E": 31, "F": 11, "G": 13, "H": 9,   # C — от содержимого (длиннейшее наименование каталога); D — 18: «МДФ Плёнка ПВХ»
+             "I": 11, "J": 12, "K": 11, "L": 13, "M": 11, "N": 10, "O": 2.5})   # J — перенос шапки влезает в 30 пт
+widths(fur, {"A": 2.5, "B": 5, "C": _W_NAME, "D": 18, "E": 31, "F": 11, "G": 13, "H": 9,
+             "I": 11, "J": 12, "K": 11, "L": 13, "M": 11, "N": 10, "O": 10, "P": 2.5})
+widths(usl, {"A": 2.5, "B": 5, "C": _W_NAME, "D": 18, "E": 31, "F": 11, "G": 13, "H": 9,
+             "I": 11, "J": 12, "K": 11, "L": 13, "M": 11, "N": 10, "O": 10, "P": 2.5})
+mat.row_dimensions[P0_H].height = 30
+fur.row_dimensions[P1_H].height = 30
+usl.row_dimensions[P2_H].height = 30
+print_setup(mat, f"A1:O{P0_N + 3}", "landscape")
+print_setup(fur, f"A1:P{P1_N + 3}", "landscape")
+print_setup(usl, f"A1:P{P2_N + 3}", "landscape")
 
 # =============================================================== 4. КОНВЕРТАТОР
 cv = wb.create_sheet("КОНВЕРТАТОР")
@@ -1308,7 +1323,7 @@ if TARGET == "order":
     for _c, _w in (("A", 28), ("B", 22), ("C", 14), ("D", 14), ("E", 14), ("F", 14)):
         sv.column_dimensions[_c].width = _w
     sv.sheet_state = "hidden"   # «Сводка» — технический лист (её читает PQ), от пользователя скрыт
-    for _s in ("ПРАЙС", "КОНВЕРТАТОР", "Настройки", "СПРАВОЧНИКИ"):
+    for _s in ("МАТЕРИАЛЫ", "ФУРНИТУРА", "УСЛУГИ", "КОНВЕРТАТОР", "Настройки", "СПРАВОЧНИКИ"):
         wb[_s].sheet_state = "hidden"
 
 # =============================================================== именованные диапазоны
@@ -1325,9 +1340,9 @@ NAMES = {
     "ЗамерПоУм":       "Настройки!$B$11",
     "СрокКП":          "Настройки!$B$12",
     # Динамические списки наименований из блоков ПРАЙСА (высота — от ввода, не от формулы)
-    "ПР_МАТ_ИМЕНА":    f"OFFSET('ПРАЙС'!$C${P0_1},0,0,COUNTA('ПРАЙС'!$D${P0_1}:$D${P0_N}),1)",
-    "Фурнитура_ИМЕНА": f"OFFSET('ПРАЙС'!$C${P1_1},0,0,COUNTA('ПРАЙС'!$C${P1_1}:$C${P1_N}),1)",
-    "Услуги_ИМЕНА":    f"OFFSET('ПРАЙС'!$C${P2_1},0,0,COUNTA('ПРАЙС'!$C${P2_1}:$C${P2_N}),1)",
+    "ПР_МАТ_ИМЕНА":    f"OFFSET('МАТЕРИАЛЫ'!$C${P0_1},0,0,COUNTA('МАТЕРИАЛЫ'!$D${P0_1}:$D${P0_N}),1)",
+    "Фурнитура_ИМЕНА": f"OFFSET('ФУРНИТУРА'!$C${P1_1},0,0,COUNTA('ФУРНИТУРА'!$C${P1_1}:$C${P1_N}),1)",
+    "Услуги_ИМЕНА":    f"OFFSET('УСЛУГИ'!$C${P2_1},0,0,COUNTA('УСЛУГИ'!$C${P2_1}:$C${P2_N}),1)",
 }
 # Имена СПРАВОЧНИКОВ строятся от фактических концов зон (граница = именованный диапазон,
 # правило 3 ТЗ §4): списки и счётчики — по столбцам LISTS/COUNTERS; таблица — R/S;
@@ -1345,9 +1360,9 @@ NAMES["Adilet"] = NAMES["МДФ_Плёнка"]                           # ду�
 for name, ref in NAMES.items():
     wb.defined_names[name] = DefinedName(name, attr_text=ref)
 
-# TARGET=price: в ПРАЙС.xlsx остаются только справочные листы (ПРАЙС, КОНВЕРТАТОР,
-# Настройки, СПРАВОЧНИКИ). Листы заказа удаляются: 41 именованный диапазон смотрит
-# лишь на справочные листы, области печати — свойство листа, «висящих» ссылок не остаётся.
+# TARGET=price: в ПРАЙС.xlsx остаются только справочные листы (МАТЕРИАЛЫ, ФУРНИТУРА,
+# УСЛУГИ, КОНВЕРТАТОР, Настройки, СПРАВОЧНИКИ). Листы заказа удаляются: именованные
+# диапазоны смотрят лишь на справочные листы, областей печати «висящих» ссылок не остаётся.
 if TARGET == "price":
     for _s in ("КП", "КП МИНИ", "СМЕТА"):
         if _s in wb.sheetnames:
