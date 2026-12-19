@@ -2,6 +2,7 @@
 """Генератор книги «АвтоСмета Pro» (файл АвтоСмета_Pro.xlsx).
 Вся документация: ТЗ_АвтоСмета_Pro.md (текущее состояние проекта)."""
 import os
+import sys
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -16,7 +17,8 @@ from openpyxl.styles.differential import DifferentialStyle
 from openpyxl.workbook.defined_name import DefinedName
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "Собранная смета", "АвтоСмета_Pro.xlsx")
+TARGET = sys.argv[1] if len(sys.argv) > 1 else "full"  # «full» — полная книга (по умолчанию), «price» — только ПРАЙС.xlsx
+OUT = os.path.join(HERE, "ПРАЙС.xlsx") if TARGET == "price" else os.path.join(HERE, "Собранная смета", "АвтоСмета_Pro.xlsx")
 BASE_DIR = os.path.join(HERE, "База артикулов материалов")
 
 # ------------------------------------- цветовая система (стандартная тема Office)
@@ -1316,6 +1318,14 @@ NAMES["МДФ_Плёнка"] = f"СПРАВОЧНИКИ!$Y${SPR_1}:$Y${adet_end}
 NAMES["Adilet"] = NAMES["МДФ_Плёнка"]                           # дубликат — НЕ удалять
 for name, ref in NAMES.items():
     wb.defined_names[name] = DefinedName(name, attr_text=ref)
+
+# TARGET=price: в ПРАЙС.xlsx остаются только справочные листы (ПРАЙС, КОНВЕРТАТОР,
+# Настройки, СПРАВОЧНИКИ). Листы заказа удаляются: 41 именованный диапазон смотрит
+# лишь на справочные листы, области печати — свойство листа, «висящих» ссылок не остаётся.
+if TARGET == "price":
+    for _s in ("КП", "КП МИНИ", "СМЕТА"):
+        if _s in wb.sheetnames:
+            wb.remove(wb[_s])
 
 wb.calculation.fullCalcOnLoad = True
 wb.active = 0
