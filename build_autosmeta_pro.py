@@ -17,8 +17,13 @@ from openpyxl.styles.differential import DifferentialStyle
 from openpyxl.workbook.defined_name import DefinedName
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TARGET = sys.argv[1] if len(sys.argv) > 1 else "full"  # «full» — полная книга (по умолчанию), «price» — только ПРАЙС.xlsx
-OUT = os.path.join(HERE, "Собранная смета", "ПРАЙС.xlsx") if TARGET == "price" else os.path.join(HERE, "Собранная смета", "АвтоСмета_Pro.xlsx")
+TARGET = sys.argv[1] if len(sys.argv) > 1 else "full"  # full — полная книга; price — ПРАЙС.xlsx; order — шаблон заказа
+if TARGET == "price":
+    OUT = os.path.join(HERE, "Собранная смета", "ПРАЙС.xlsx")
+elif TARGET == "order":
+    OUT = os.path.join(HERE, "Собранная смета", "АвтоСмета_Pro_Проект.xlsx")
+else:
+    OUT = os.path.join(HERE, "Собранная смета", "АвтоСмета_Pro.xlsx")
 BASE_DIR = os.path.join(HERE, "База артикулов материалов")
 
 # ------------------------------------- цветовая система (стандартная тема Office)
@@ -1285,6 +1290,35 @@ sp.freeze_panes = "A5"   # закреплены строки 1–4 (заголо
 _zone_a_end = max(spr_end(len(v)) for _, v in LISTS.values())
 _zone_a_end = max(_zone_a_end, max(spr_end(len(v)) for _, v in COUNTERS.values()))
 print_setup(sp, f"A1:Q{_zone_a_end}", "landscape")
+
+# =============================================================== TARGET=order: лист «Сводка»
+# Шаблон заказа «АвтоСмета_Pro_Проект.xlsx»: лист «Сводка» — источник данных для агрегатора
+# «КП Общее» (он сканирует папку и читает «Сводку» из каждого файла заказа). Справочные
+# листы здесь — снимок цен (позже их обновляет Power Query из ПРАЙС.xlsx), прячем их:
+# пользователь работает в СМЕТА / КП / КП МИНИ.
+if TARGET == "order":
+    sv = wb.create_sheet("Сводка", 3)   # сразу после СМЕТА
+    sv.sheet_properties.tabColor = "7030A0"
+    sv.sheet_view.showGridLines = False
+    put(sv, "B1", "СВОДКА — данные для агрегатора «КП Общее»", font=TITLE, border=False)
+    put(sv, "B3", "Проект", font=LBL, align=RIGHT, border=False)
+    put(sv, "D3", "=IF('СМЕТА'!H2<>\"\",'СМЕТА'!H2,IF('СМЕТА'!D2<>\"\",'СМЕТА'!D2,\"—\"))", border=False)
+    put(sv, "B4", "Клиент", font=LBL, align=RIGHT, border=False)
+    put(sv, "D4", "='СМЕТА'!D2", border=False)
+    put(sv, "B5", "Заказ №", font=LBL, align=RIGHT, border=False)
+    put(sv, "D5", "='СМЕТА'!H3", border=False)
+    put(sv, "B7", "Материалы, ₽", font=LBL, align=RIGHT)
+    put(sv, "D7", f"=SUM('СМЕТА'!I{S1_1}:I{S1_N})", fmt=MONEY2, align=RIGHT)
+    put(sv, "B8", "Фурнитура, ₽", font=LBL, align=RIGHT)
+    put(sv, "D8", f"=SUM('СМЕТА'!I{S2_1}:I{S2_N})", fmt=MONEY2, align=RIGHT)
+    put(sv, "B9", "Услуги, ₽", font=LBL, align=RIGHT)
+    put(sv, "D9", f"=SUM('СМЕТА'!I{S3_1}:I{S3_N})", fmt=MONEY2, align=RIGHT)
+    put(sv, "B10", "Итого (товар), ₽", font=LBL, align=RIGHT)
+    put(sv, "D10", "=SUM(D7:D9)", fmt=MONEY2, font=Font(bold=True, size=10), align=RIGHT, fill=TOT_FILL)
+    for _c, _w in (("A", 2.5), ("B", 20), ("C", 2), ("D", 16)):
+        sv.column_dimensions[_c].width = _w
+    for _s in ("ПРАЙС", "КОНВЕРТАТОР", "Настройки", "СПРАВОЧНИКИ"):
+        wb[_s].sheet_state = "hidden"
 
 # =============================================================== именованные диапазоны
 NAMES = {
