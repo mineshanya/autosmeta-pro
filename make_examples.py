@@ -57,12 +57,22 @@ EXAMPLES = [
          usl=[("Подсветка", "У-13", 1)]),
 ]
 
-M1, M2, M3 = 7, 24, 46   # первые строки блоков МАТЕРИАЛЫ / ФУРНИТУРА / УСЛУГИ в СМЕТЕ
+def block_first(sm, title):
+    # первая строка ДАННЫХ блока: титул в столбце B, заголовок +1, данные +2
+    for r in range(1, 120):
+        v = sm.cell(row=r, column=2).value
+        if isinstance(v, str) and v.strip() == title:
+            return r + 2
+    raise SystemExit(f"Блок «{title}» не найден в СМЕТЕ")
+
 for ex in EXAMPLES:
     dest = os.path.join(FOLDER, f"АвтоСмета_Pro_Проект {ex['n']}.xlsx")
     shutil.copy(TPL, dest)
     wb = openpyxl.load_workbook(dest)
     sm = wb["СМЕТА"]
+    M1 = block_first(sm, "МАТЕРИАЛЫ")
+    M2 = block_first(sm, "ФУРНИТУРА")
+    M3 = block_first(sm, "УСЛУГИ")
     for i, (prim, name, qty) in enumerate(ex["mat"]):
         sm.cell(row=M1 + i, column=3).value = prim    # C — Применение
         sm.cell(row=M1 + i, column=4).value = name    # D — Наименование

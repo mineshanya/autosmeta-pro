@@ -100,7 +100,7 @@ try:
                 wb.Names(name).Delete()
             except Exception:
                 pass
-            wb.Names.Add(name, f"=[ПРАЙС.xlsx]{sn}!${col}${r1 + 1}:${col}${r2}")
+            wb.Names.Add(name, f"='{FOLDER}\\[ПРАЙС.xlsx]{sn}'!${col}${r1 + 1}:${col}${r2}")
             n_names += 1
             for r in range(r1 + 1, r2 + 1):
                 src_val = src_ws.Cells(r, ci).Value

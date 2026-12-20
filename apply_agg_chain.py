@@ -18,9 +18,9 @@ GOOD = r"P:\Projects\Strata_Basalt\Mebel_Calc\_tmp_good_agg.xlsx"
 BLUE = 68 + 114 * 256 + 196 * 65536
 CREAM = 0xCCF2FF
 BLACK = 0
-SET_ROWS = [("БазоваяНаценка", 3), ("Округление", 4), ("СкидкаПоУм", 7),
-            ("МонтажПоУм", 8), ("ДоставкаПоУм", 9), ("ПодъёмПоУм", 10),
-            ("ЗамерПоУм", 11), ("СрокКП", 12), ("МонтажБаза", 13)]
+SET_ROWS = [("БазоваяНаценка", 4), ("Округление", 5), ("СкидкаПоУм", 8),
+            ("МонтажПоУм", 9), ("ДоставкаПоУм", 10), ("ПодъёмПоУм", 11),
+            ("ЗамерПоУм", 12), ("СрокКП", 13), ("МонтажБаза", 14)]
 LBL = {"БазоваяНаценка": "Базовая наценка на всё, %", "Округление": "Округлять цены до, ₽ (шаг)",
        "СкидкаПоУм": "Скидка клиента по умолчанию, %", "МонтажПоУм": "Монтаж по умолчанию, %",
        "ДоставкаПоУм": "Доставка по умолчанию, ₽", "ПодъёмПоУм": "Подъём по умолчанию, ₽",
@@ -75,7 +75,7 @@ def make_order_fn(i):
             wb.Names(nm).Delete()
         st = wb.Worksheets("Настройки")
         for key, row in SET_ROWS:
-            wb.Names.Add(f"ВНЕ_НАСТ_{key}", f"=[ПРАЙС.xlsx]Настройки!$C${row}")
+            wb.Names.Add(f"ВНЕ_НАСТ_{key}", f"='{FOLDER}\\[ПРАЙС.xlsx]Настройки'!$C${row}")
             st.Cells(row, 3).Formula = f"=INDEX(ВНЕ_НАСТ_{key},1)"
         excel.CalculateFull()
         print(f"    Проект {i}: Настройки C7 (скидка) =", st.Cells(7, 3).Value)
@@ -93,24 +93,37 @@ def g0(wb):
     st.Range("A1").Font.Bold = True
     st.Range("A1").Font.Size = 14
     for idx, (key, row_src) in enumerate(SET_ROWS):
-        r = 3 + idx
+        r = row_src                      # строки как в источнике (3..20 с разделителями 7 и 15)
         st.Cells(r, 2).Value = LBL[key]
-        wb.Names.Add(f"ВНЕ_НАСТ_{key}", f"=[ПРАЙС.xlsx]Настройки!$C${row_src}")
+        wb.Names.Add(f"ВНЕ_НАСТ_{key}", f"='{FOLDER}\\[ПРАЙС.xlsx]Настройки'!$C${row_src}")
         st.Cells(r, 3).Formula = f"=INDEX(ВНЕ_НАСТ_{key},1)"
         wb.Names.Add(key, f"=Настройки!$C${r}")
-    ring_com(st, 2, 20, 1, 4)
-    st.Range("A15").Value = ("Единый источник истины параметров — ПРАЙС.xlsx (лист «Настройки»). "
-                             "Значения здесь подтягиваются автоматически; менять — только в ПРАЙСЕ.")
-    st.Range("A15").Font.Italic = True
-    st.Range("A15").Font.Size = 9
-    st.Columns("A").ColumnWidth = 2.5
-    st.Columns("B").ColumnWidth = 46
-    st.Columns("C").ColumnWidth = 40
-    st.Columns("D").ColumnWidth = 2.5
+    ring_com(st, 3, 21, 1, 4)
+    for _r in (7, 15):                   # строки-разделители — синие
+        st.Cells(_r, 2).Interior.Color = BLUE
+        st.Cells(_r, 3).Interior.Color = BLUE
+    # оформление как в ПРАЙСе: форматы + ширины + высоты строк (значения не трогаем)
+    src_ws = pw.Worksheets("Настройки")
+    src_ws.Range("A1:D27").Copy()
+    st.Range("A1").PasteSpecial(Paste=-4122)   # xlPasteFormats
+    excel.CutCopyMode = False
+    for col in ("A", "B", "C", "D"):
+        st.Columns(col).ColumnWidth = src_ws.Columns(col).ColumnWidth
+    for _r in range(1, 28):
+        st.Rows(_r).RowHeight = src_ws.Rows(_r).RowHeight
+    for col in ("E", "F"):
+        st.Columns(col).ColumnWidth = 22
+        st.Columns(col).Hidden = True
+    st.Range("A22").Value = "Как пользоваться:"
+    st.Range("A23").Value = ("Значения по умолчанию берутся из ПРАЙС.xlsx (лист «Настройки»); "
+                             "правила СМЕТЫ ОБЩЕЙ и КП/КП МИНИ наследуют их цепочкой ссылок.")
 
 
 def g1(wb):
     so = wb.Worksheets("СМЕТА ОБЩАЯ")
+    if str(so.Range("C33").Formula or "").startswith('="Монтаж, % ('):
+        print("    g1: база уже в скобках — пропуск (идемпотентно)")
+        return
     so.Rows("33:33").Delete()          # «База монтажа» убрана: как в файле АвтоСмета — скобки в подписи
     so.Range("C33").Formula = '="Монтаж, % ("&LOWER(МонтажБаза)&")"'
     so.Range("E34").Formula = ('=IF($B33="Нет",0,ROUND(IF(МонтажБаза="От суммы со скидкой",'
@@ -127,8 +140,8 @@ def g2(wb):
             rng.Validation.Delete()
         except Exception:
             pass
-        v = rng.Validation.Add(Type=3, AlertStyle=1, Operator=1, Formula1=lst)
-        v.ShowErrorMessage = False
+        v = rng.Validation.Add(Type=3, AlertStyle=2, Operator=1, Formula1=lst)
+        # ShowErrorMessage через COM не ставится (§14); стиль «предупреждение» — ручной ввод возможен
 
 
 def g3(wb):
@@ -139,7 +152,25 @@ def g3(wb):
 
 def g4(wb):
     for sn in ("КП", "КП МИНИ", "СМЕТА ОБЩАЯ"):
-        wb.Worksheets(sn).Columns("B").ColumnWidth = 31.2
+        # 30.55 -> в файле 31.285 знака = 26 + 20.3% (Excel пересчитывает единицы ширины)
+        wb.Worksheets(sn).Columns("B").ColumnWidth = 30.55
+
+
+def g7(wb):
+    # метка строки итогов КП — как в источнике (СМЕТА ОБЩАЯ, строка 22): «ИТОГО»
+    wb.Worksheets("КП").Range("B24").Value = "ИТОГО"
+
+
+def g8(wb):
+    # перенос строк в столбце «Проект» (колонка уже по решению владельца — текст не обрывается);
+    # ширины: Данные A (наименования), D на КП/СМЕТЕ ОБЩЕЙ (заголовок «Фурнитура, ₽»)
+    for sn in ("КП", "КП МИНИ", "СМЕТА ОБЩАЯ"):
+        ws = wb.Worksheets(sn)
+        ws.Range("B2:B60").WrapText = True
+    wb.Worksheets("Данные").Columns("A").ColumnWidth = 41
+    wb.Worksheets("Данные").Columns("B").ColumnWidth = 19
+    for sn in ("КП", "СМЕТА ОБЩАЯ"):
+        wb.Worksheets(sn).Columns("D").ColumnWidth = 15
 
 
 def g5(wb):
@@ -179,6 +210,8 @@ try:
     cycle("G4 ширина Проект +20%", g4)
     cycle("G5 стиль клиента КП МИНИ", g5)
     cycle("G6 данные 3 проектов", g6)
+    cycle("G7 метка ИТОГО в КП", g7)
+    cycle("G8 переносы и ширины", g8)
     pw.Close(SaveChanges=False)
     wb = excel.Workbooks.Open(P)
     so = wb.Worksheets("СМЕТА ОБЩАЯ")
