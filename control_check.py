@@ -4,8 +4,8 @@
 Инварианты (адреса не хардкодит — ищет строки по подписям, устойчив к сдвигам):
   ПРАЙС      КОНВЕРТАТОР N6 ≈ 603,86 ₽/м² (3500 ₽/лист ÷ 5,796 м², ЛДСП 16 Egger);
   заказы     Сводка F2 = документированные итоги примеров (62 175 / 23 475 / 38 650);
-             СМЕТА «Стоимость проекта» = Сводка F2; «Скидка, ₽» < 0;
-             «Сумма со скидкой» = стоимость + скидка; ИТОГО СМЕТЫ = ИТОГО КП = ИТОГО КП МИНИ;
+             СМЕТА «Итого до скидки» = Сводка F2; «Скидка, ₽» < 0;
+             «Итого со скидкой» = итого до скидки + скидка; ИТОГО СМЕТЫ = ИТОГО КП = ИТОГО КП МИНИ;
   агрегатор  ИТОГО СМЕТЫ ОБЩЕЙ = ИТОГО КП = ИТОГО КП МИНИ.
 Запуск: python control_check.py   (код возврата 0 — значения сходятся)
 """
@@ -56,9 +56,9 @@ def main():
             if abs(sv - total) > TOL:
                 fails.append(f"Проект {i}: Сводка F2 = {sv}, ожидалось {total}")
             sm = wb.Worksheets("СМЕТА")
-            r1 = find_row(sm, "F", "Стоимость проекта, ₽")
+            r1 = find_row(sm, "F", "Итого до скидки, ₽")
             if r1 is None:
-                fails.append(f"Проект {i}: в СМЕТЕ нет строки «Стоимость проекта, ₽»")
+                fails.append(f"Проект {i}: в СМЕТЕ нет строки «Итого до скидки, ₽»")
             else:
                 cost = float(sm.Range(f"I{r1}").Value or 0)
                 if abs(cost - total) > TOL:
@@ -94,6 +94,38 @@ def main():
             fails.append(f"агрегатор: КП ИТОГО {kp} != СМЕТА ОБЩЕЙ {itogo}")
         if kpm is None or abs(float(kpm) - itogo) > TOL:
             fails.append(f"агрегатор: КП МИНИ ИТОГО {kpm} != СМЕТА ОБЩЕЙ {itogo}")
+        # Страж «вычисляемого столбца» (инцидент 20.12.2026): Excel хранит в XML таблицы
+        # эталонную формулу столбца (calculatedColumnFormula); если после переноса формул
+        # через COM она устарела, Excel ругает КАЖДУЮ ячейку столбца («формула отличается
+        # от остальных в вычисляемом столбце»). Сверяем эталон с формулой верхней ячейки.
+        import zipfile as _zf, re as _re
+        TBL_SHEET = {"Таб_КП_Проекты": "КП", "Таб_СО_Проекты": "СМЕТА ОБЩАЯ",
+                     "Таб_КПМ_Проекты": "КП МИНИ"}
+        _z = _zf.ZipFile(os.path.join(FOLDER, "КП Общее.xlsx"))
+        for _n in _z.namelist():
+            if not _re.match(r"xl/tables/table\d+\.xml$", _n):
+                continue
+            _xml = _z.read(_n).decode("utf-8", "ignore")
+            _tn = _re.search(r'name="([^"]+)"', _xml).group(1)
+            if _tn not in TBL_SHEET:
+                continue
+            _ref = _re.search(r'ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"', _xml).groups()
+            _ws = wb.Worksheets(TBL_SHEET[_tn])
+            for _i, _colxml in enumerate(
+                    _re.findall(r"<tableColumn\b[^>]*>.*?(?:</tableColumn>|/>)", _xml, _re.S),
+                    start=1):
+                _cf = _re.search(r"<calculatedColumnFormula>(.*?)</calculatedColumnFormula>",
+                                 _colxml, _re.S)
+                if not _cf:
+                    continue
+                _saved = (_cf.group(1).replace("&gt;", ">").replace("&lt;", "<")
+                          .replace("&amp;", "&"))
+                _colnum = ord(_ref[0]) - 64 + (_i - 1) if ord(_ref[0]) - 64 + _i - 1 <= 26 else None
+                _cell = _ws.Cells(int(_ref[1]) + 1, _colnum).Formula.lstrip("=")
+                if _saved != _cell:
+                    fails.append(f"агрегатор: {_tn} столбец {_i}: эталон XML != ячейка "
+                                 f"(старый calculatedColumnFormula — источник ложного варнинга)")
+        _z.close()
         wb.Close(False)
         pw.Close(False)
     finally:

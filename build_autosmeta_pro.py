@@ -74,8 +74,10 @@ S_OB_1, S_OB_2, S_OB_3, S_OB_4, S_OB_5 = range(S_OB_T + 1, S_OB_T + 6)
 #   S_OB_1 замер · S_OB_2 доставка · S_OB_3 подъём · S_OB_4 монтаж % · S_OB_5 монтаж ₽
 S_TOT = S_OB_5 + 1                                # ИТОГО К ОПЛАТЕ
 S_NOTE = S_TOT + 3                                # примечание листа (под рамкой)
-# КП: зеркало сметы
-K1_T, K1_H, K1_1 = 7, 8, 9
+# КП: зеркало сметы. Шапка компании — 4 строки (титул, наименование, адрес+ИНН, телефон·
+# e-mail·контактное лицо) + клиент/дата (строки 5–6); блок начинается со строки 8 (решение
+# владельца 20.12.2026).
+K1_T, K1_H, K1_1 = 8, 9, 10
 K1_N = K1_1 + SM_MAT_N - 1
 K2_T, K2_H, K2_1 = K1_N + 1, K1_N + 2, K1_N + 3
 K2_N = K2_1 + SM_FUR_N - 1
@@ -419,28 +421,35 @@ kp.sheet_view.showGridLines = False
 
 put(kp, "B1", "КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ", font=TITLE, border=False)
 kp.merge_cells("B1:I1")
-put(kp, "B2", "=Настройки!$B$15", font=Font(bold=True, size=12), border=False)
+put(kp, "B2", "=НазваниеКомпании", font=Font(bold=True, size=12), border=False)
 kp.merge_cells("B2:I2")
-put(kp, "B3", '=Настройки!$B$16&"  ·  "&Настройки!$B$17', font=NOTE_FONT, border=False)
+# Шапка компании (решение владельца 20.12.2026): строка 3 — адрес и ИНН в одной строке
+# через разделитель; строка 4 — телефон · e-mail · контактное лицо.
+put(kp, "B3", '=АдресКомпании&"  ·  ИНН "&ИННКомпании', font=NOTE_FONT, border=False)
+kp["B3"].alignment = Alignment(vertical="center", horizontal="left")
 kp.merge_cells("B3:I3")
+put(kp, "B4", '=ТелефонКомпании&"  ·  "&ПочтаКомпании&"  ·  "&КонтактноеЛицо',
+    font=NOTE_FONT, border=False)
+kp["B4"].alignment = Alignment(vertical="center", horizontal="left")
+kp.merge_cells("B4:I4")
 # Шапка — пары «метка: значение» в объединённых ячейках (в узких колонках метки обрезаются).
-put(kp, "B4", '="Клиент: "&СМЕТА!$D$2', font=Font(size=10), border=False)
-kp.merge_cells("B4:D4")
-put(kp, "E4", '="Объект: "&СМЕТА!$H$2', font=Font(size=10), border=False)
-kp.merge_cells("E4:I4")
+put(kp, "B5", '="Клиент: "&СМЕТА!$D$2', font=Font(size=10), border=False)
+kp.merge_cells("B5:D5")
+put(kp, "E5", '="Объект: "&СМЕТА!$H$2', font=Font(size=10), border=False)
+kp.merge_cells("E5:I5")
 # Дата — без TEXT(...;"dd.mm.yyyy"): в русской локали Excel TEXT печатает латинский формат
 # литералом; сборка из DAY/MONTH/YEAR с форматом «00» не зависит от локали (ТЗ §14).
 def _date_str(cell):
     return (f'TEXT(DAY({cell}),"00")&"."&TEXT(MONTH({cell}),"00")&"."&YEAR({cell})')
 
-put(kp, "B5", f'="Дата: "&{_date_str("СМЕТА!$D$3")}', font=Font(size=10), border=False)
-kp.merge_cells("B5:D5")
-put(kp, "E5", '="Заказ №: "&СМЕТА!$H$3', font=Font(size=10), border=False)
-kp.merge_cells("E5:F5")
-put(kp, "G5", f'="Действ. до: "&{_date_str("(СМЕТА!$D$3+СрокКП)")}', font=Font(size=10), border=False)
-kp.merge_cells("G5:I5")
+put(kp, "B6", f'="Дата: "&{_date_str("СМЕТА!$D$3")}', font=Font(size=10), border=False)
+kp.merge_cells("B6:D6")
+put(kp, "E6", '="Заказ №: "&СМЕТА!$H$3', font=Font(size=10), border=False)
+kp.merge_cells("E6:F6")
+put(kp, "G6", f'="Действ. до: "&{_date_str("(СМЕТА!$D$3+СрокКП)")}', font=Font(size=10), border=False)
+kp.merge_cells("G6:I6")
 
-fill_ring(kp, 6, K_TOT + 1, 1, 10)   # A..J; верх — пустая строка 6
+fill_ring(kp, 7, K_TOT + 1, 1, 10)   # A..J; верх — пустая строка 7
 
 KP_SECTIONS = [
     ("МАТЕРИАЛЫ",  K1_T, K1_H, K1_1, K1_N, S1_1),
@@ -485,11 +494,11 @@ for label, t, hdr, k1, kn, s1 in KP_SECTIONS:
 KP_LABEL_COLS = ("B", "C", "D", "E", "F", "G")   # подписи B:G, значения H:I
 block_title(kp, K_SUM_T, "ПРОМЕЖУТОЧНЫЕ ИТОГИ", 2, 9)
 KP_SUM = [
-    (K_SUM_T + 1, "Стоимость проекта, ₽", f"=IF(СМЕТА!$I${S_SUM_1}>0,СМЕТА!$I${S_SUM_1},\"\")", MONEY2),
+    (K_SUM_T + 1, "Итого до скидки, ₽", f"=IF(СМЕТА!$I${S_SUM_1}>0,СМЕТА!$I${S_SUM_1},\"\")", MONEY2),
     # скидка — в подписи процент клиента динамически из СМЕТА; значение из СМЕТА (уже со знаком минус)
-    (K_SUM_T + 2, f'="Скидка клиента "&СМЕТА!$I${S_SUM_2}&"%, ₽"',
+    (K_SUM_T + 2, f'="Скидка "&СМЕТА!$I${S_SUM_2}&" %, ₽"',
      f"=СМЕТА!$I${S_SUM_3}", MONEY2),
-    (K_SUM_T + 3, "Стоимость проекта со скидкой, ₽",
+    (K_SUM_T + 3, "Итого со скидкой, ₽",
      f"=СМЕТА!$I${S_SUM_4}", MONEY2),
 ]
 for r, label, formula, fmt in KP_SUM:
@@ -558,28 +567,34 @@ kpm = wb.create_sheet("КП МИНИ", 0)
 kpm.sheet_properties.tabColor = "A9D08E"
 kpm.sheet_view.showGridLines = False
 
-# Шапка — те же строки 1–5, что и у листа КП (компановка под узкую сетку B..G)
+# Шапка — строки 1–6 (титул, наименование, адрес+ИНН, телефон·e-mail·контакт, клиент, дата);
+# компановка под узкую сетку B..H (решение владельца 20.12.2026)
 put(kpm, "B1", "КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ", font=TITLE, border=False)
 kpm.merge_cells("B1:H1")
-put(kpm, "B2", "=Настройки!$B$15", font=Font(bold=True, size=12), border=False)
+put(kpm, "B2", "=НазваниеКомпании", font=Font(bold=True, size=12), border=False)
 kpm.merge_cells("B2:H2")
-put(kpm, "B3", '=Настройки!$B$16&"  ·  "&Настройки!$B$17', font=NOTE_FONT, border=False)
+put(kpm, "B3", '=АдресКомпании&"  ·  ИНН "&ИННКомпании', font=NOTE_FONT, border=False)
+kpm["B3"].alignment = Alignment(vertical="center", horizontal="left")
 kpm.merge_cells("B3:H3")
-put(kpm, "B4", '="Клиент: "&СМЕТА!$D$2', font=Font(size=10), border=False)
-kpm.merge_cells("B4:D4")
-put(kpm, "E4", '="Объект: "&СМЕТА!$H$2', font=Font(size=10), border=False)
-kpm.merge_cells("E4:H4")
-put(kpm, "B5", f'="Дата: "&{_date_str("СМЕТА!$D$3")}', font=Font(size=10), border=False)
-kpm.merge_cells("B5:C5")
-put(kpm, "D5", '="Заказ №: "&СМЕТА!$H$3', font=Font(size=10), border=False)
-kpm.merge_cells("D5:E5")
-put(kpm, "F5", f'="Действ. до: "&{_date_str("(СМЕТА!$D$3+СрокКП)")}', font=Font(size=10), border=False)
-kpm.merge_cells("F5:H5")
+put(kpm, "B4", '=ТелефонКомпании&"  ·  "&ПочтаКомпании&"  ·  "&КонтактноеЛицо',
+    font=NOTE_FONT, border=False)
+kpm["B4"].alignment = Alignment(vertical="center", horizontal="left")
+kpm.merge_cells("B4:H4")
+put(kpm, "B5", '="Клиент: "&СМЕТА!$D$2', font=Font(size=10), border=False)
+kpm.merge_cells("B5:D5")
+put(kpm, "E5", '="Объект: "&СМЕТА!$H$2', font=Font(size=10), border=False)
+kpm.merge_cells("E5:H5")
+put(kpm, "B6", f'="Дата: "&{_date_str("СМЕТА!$D$3")}', font=Font(size=10), border=False)
+kpm.merge_cells("B6:C6")
+put(kpm, "D6", '="Заказ №: "&СМЕТА!$H$3', font=Font(size=10), border=False)
+kpm.merge_cells("D6:E6")
+put(kpm, "F6", f'="Действ. до: "&{_date_str("(СМЕТА!$D$3+СрокКП)")}', font=Font(size=10), border=False)
+kpm.merge_cells("F6:H6")
 
-KPM_TOT, KPM_DISC, KPM_WITH = 7, 8, 9      # общая стоимость, скидка и со скидкой
-KPM_SV_T = 10                               # титул «ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ»
-KPM_SV_1, KPM_SV_2, KPM_SV_3, KPM_SV_4 = 11, 12, 13, 14
-KPM_ITOGO = 15                              # ИТОГО К ОПЛАТЕ
+KPM_TOT, KPM_DISC, KPM_WITH = 8, 9, 10     # итого до скидки, скидка и со скидкой
+KPM_SV_T = 11                              # титул «ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ»
+KPM_SV_1, KPM_SV_2, KPM_SV_3, KPM_SV_4 = 12, 13, 14, 15
+KPM_ITOGO = 16                             # ИТОГО К ОПЛАТЕ
 
 
 def _kpm_row(r, label, formula, bold=False, fill=None):
@@ -593,12 +608,12 @@ def _kpm_row(r, label, formula, bold=False, fill=None):
     kpm.merge_cells(f"F{r}:G{r}")
 
 
-_kpm_row(KPM_TOT, "Общая стоимость проекта, ₽",
+_kpm_row(KPM_TOT, "Итого до скидки, ₽",
          f"=СМЕТА!$I${S_SUM_1}")
 # процент скидки — живой из ввода скидки СМЕТЫ, как в подписи скидки листа КП
-_kpm_row(KPM_DISC, f'="Скидка на проект "&СМЕТА!$I${S_SUM_2}&" %, ₽"',
+_kpm_row(KPM_DISC, f'="Скидка "&СМЕТА!$I${S_SUM_2}&" %, ₽"',
          f"=СМЕТА!$I${S_SUM_3}")
-_kpm_row(KPM_WITH, "Общая стоимость проекта со скидкой, ₽", f"=СМЕТА!$I${S_SUM_4}")
+_kpm_row(KPM_WITH, "Итого со скидкой, ₽", f"=СМЕТА!$I${S_SUM_4}")
 
 block_title(kpm, KPM_SV_T, "ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ", 2, 7)
 KPM_SV = [
@@ -612,8 +627,8 @@ for r, label, s_row in KPM_SV:
 
 _kpm_row(KPM_ITOGO, "ИТОГО К ОПЛАТЕ, ₽", f"=СМЕТА!$I${S_TOT}", bold=True, fill=TOT_FILL)
 
-# Синяя рамка вокруг сводки — как у остальных листов (пустая строка 6 сверху, 16 снизу)
-fill_ring(kpm, 6, KPM_ITOGO + 1, 1, 8)
+# Синяя рамка вокруг сводки — как у остальных листов (пустая строка 7 сверху, 17 снизу)
+fill_ring(kpm, 7, KPM_ITOGO + 1, 1, 8)
 
 # Информационная строка (HowTo) на КП МИНИ НЕ выводится (решение владельца 20.12.2026):
 # граница печати — нижняя синяя строка рамки.
@@ -744,10 +759,10 @@ for label, t, hdr, s1, sn, pr_range, dv_name, samples in SM_BLOCKS:
 
 block_title(sm, S_SUM_T, "ПРОМЕЖУТОЧНЫЕ ИТОГИ", 2, 11)
 SM_SUM = [
-    (S_SUM_1, "Стоимость проекта, ₽", f"=SUM(I{S1_1}:I{S1_N})+SUM(I{S2_1}:I{S2_N})+SUM(I{S3_1}:I{S3_N})", MONEY2, CALC_FILL),
-    (S_SUM_2, "Скидка клиента, %",     "=СкидкаПоУм",               PCT,    IN_FILL),
+    (S_SUM_1, "Итого до скидки, ₽",    f"=SUM(I{S1_1}:I{S1_N})+SUM(I{S2_1}:I{S2_N})+SUM(I{S3_1}:I{S3_N})", MONEY2, CALC_FILL),
+    (S_SUM_2, "Скидка, %",             "=СкидкаПоУм",               PCT,    IN_FILL),
     (S_SUM_3, "Скидка, ₽",             f"=-ROUND(I{S_SUM_1}*I{S_SUM_2}/100,2)", MONEY2, CALC_FILL),
-    (S_SUM_4, "Сумма со скидкой, ₽",   f"=I{S_SUM_1}+I{S_SUM_3}",              MONEY2, CALC_FILL),
+    (S_SUM_4, "Итого со скидкой, ₽",   f"=I{S_SUM_1}+I{S_SUM_3}",              MONEY2, CALC_FILL),
 ]
 for r, label, formula, fmt, fill in SM_SUM:
     put(sm, f"F{r}", label, font=LBL, align=RIGHT)
@@ -803,17 +818,19 @@ dv_list(sm, "Спис_ДаНет", f"E{S_OB_1}:E{S_OB_5}")
 # Примечание — по образцу КОНВЕРТАТОРА: перенос по предложениям, слияние B:M,
 # перенос по ширине, высота под 4 строки.
 put(sm, f"B{S_NOTE}",
-    "Кремовые ячейки — ввод: Применение, Наименование и Артикул выбираются из выпадающих списков; "
-    "количество — счётчиком.\n"
-    "Список артиклов подбирается автоматически под выбранную плиту (если бренд «—» — артикул "
-    "введите вручную); ед., цена, сумма и номер заполняются сами.\n"
+    "Кремовые ячейки — ваш ввод: применение, наименование и артикул выбираются из выпадающих "
+    "списков, количество — тоже из списка.\n"
+    "Единица, цена, сумма и номер заполняются сами.\n"
+    "Список артикулов подбирается автоматически под выбранную плиту (если бренд «—» — артикул "
+    "введите вручную).\n"
     "В «ДОПОЛНИТЕЛЬНЫХ УСЛУГАХ» — флаг Да/Нет: «Нет» убирает услугу из итога; вписанная вручную "
     "сумма перекрывает флаг.\n"
-    "Маржа видна для контроля; закупка и ключ артикулов скрыты — они для внутреннего расчёта.",
+    "Маржа видна для контроля; закупка и служебный ключ артикула скрыты — они для внутреннего "
+    "расчёта.",
     font=NOTE_FONT, border=False)
 sm.merge_cells(f"B{S_NOTE}:M{S_NOTE}")
 sm[f"B{S_NOTE}"].alignment = Alignment(wrap_text=True, vertical="top", horizontal="left")
-sm.row_dimensions[S_NOTE].height = 48
+sm.row_dimensions[S_NOTE].height = 60
 
 for col in ("J", "L"):   # J (закупка) и L (внутренний ключ артикулов) скрыты; K (маржа) — видимая
     sm.column_dimensions[col].hidden = True
@@ -838,6 +855,8 @@ PRS = {}
 for _nm, _last in (("МАТЕРИАЛЫ", "N"), ("ФУРНИТУРА", "O"), ("УСЛУГИ", "O")):
     _s = wb.create_sheet(_nm)
     _s.sheet_properties.tabColor = "ED7D31"
+    _s.freeze_panes = "A6"   # закреплены строки 1–5: описание + живая строка + титул + шапка таблицы
+                             # (решение владельца 20.12.2026 — везде на всех листах МАТЕРИАЛЫ/ФУРНИТУРА/УСЛУГИ)
     put(_s, "B1", f"{_nm} — каталог продажи.", font=TITLE, border=False)
     _s.merge_cells(f"B1:{_last}1")
     put(_s, "B2", '="Базовая наценка: "&БазоваяНаценка&" %  ·  округление до: "&Округление&" ₽"',
@@ -1113,6 +1132,7 @@ SET_ROWS = [
     (18, "E-mail",                             "info@dubrava.ru", None, None),
     (19, "ИНН",                                "7700000000", None, None),
     (20, "Адрес",                              "г. Москва, ул. Столярная, 1", None, None),
+    (21, "Контактное лицо",                    "Иванова Мария", None, None),
 ]
 for r, label, default, fmt, dvsrc in SET_ROWS:
     put(st, f"B{r}", label, font=LBL, border=False)
@@ -1134,7 +1154,7 @@ for _c in ("E", "F"):
     st.column_dimensions[_c].hidden = True
 st["C14"].alignment = Alignment(horizontal="right", vertical="center")
 
-put(st, "A22", "Как пользоваться:", font=Font(bold=True, size=11), border=False)
+put(st, "A23", "Как пользоваться:", font=Font(bold=True, size=11), border=False)
 HOWTO = [
     "1. Закупка — в КОНВЕРТАТОРЕ: плита — за лист; книга сама переводит всё в рабочие единицы (м², штуки, пог. м).",
     "2. Каталог позиций и цен — в ПРАЙСЕ: плита — Вид, Бренд, Толщина; фурнитура и услуги — строки своих блоков.",
@@ -1143,21 +1163,22 @@ HOWTO = [
     "5. Значения по умолчанию всей книги задаются на этом листе: наценка, округление, скидка, доставка, подъём, замер, монтаж и его база (от суммы со скидкой или до скидки), срок КП и реквизиты компании.",
 ]
 for i, t in enumerate(HOWTO):
-    put(st, f"A{23 + i}", t, font=NOTE_FONT, border=False)
+    put(st, f"A{24 + i}", t, font=NOTE_FONT, border=False)
 
 widths(st, {"A": 2.5, "B": 46, "C": 40, "D": 2.5})
-fill_ring(st, 3, 21, 1, 4)   # синяя рамка по гайдлайну: периметр строк 3..21 (строка 2 — пустая белая под заголовком)
+fill_ring(st, 3, 22, 1, 4)   # синяя рамка по гайдлайну: периметр строк 3..22 (строка 2 — пустая белая под заголовком)
 for _r in (7, 15):           # строки-разделители — синие (решение владельца 20.12.2026)
     st[f"B{_r}"].fill = HDR_FILL
     st[f"C{_r}"].fill = HDR_FILL
-print_setup(st, "A1:D27")
+print_setup(st, "A1:D28")
 
 # =============================================================== 6. СПРАВОЧНИКИ
 sp = wb.create_sheet("СПРАВОЧНИКИ")
 sp.sheet_properties.tabColor = "A5A5A5"
 
-put(sp, "A1", "СПРАВОЧНИКИ, счётчики и списки артикулов (источник — папка «База артикулов материалов»). "
-              "Имена диапазонов артикулов в строке 4 — по общим правилам: имя в строке 4, значения с строки 5.",
+put(sp, "A1", "СПРАВОЧНИКИ — запасные списки для выпадающих окон во всех файлах: виды, бренды, "
+              "толщины, услуги и артикулы. Новое значение дописывайте в конец нужного столбца — "
+              "запас на рост уже есть. Подписи в строке 4 — названия столбцов, их не трогаем.",
     font=TITLE, border=False)
 sp.merge_cells("A1:P1")
 
@@ -1334,8 +1355,11 @@ if TARGET == "order":
 
 # =============================================================== именованные диапазоны
 NAMES = {
-    # Настройки — строки сдвинуты на 1 вниз (пустая строка после заголовка, гайдлайн 20.12.2026)
+    # Настройки — строки сдвинуты на 1 вниз (пустая строка после заголовка, гайдлайн 20.12.2026).
+    # Правило владельца 20.12.2026: КАЖДОЙ ячейке-значению Настроек — имя; ссылки во всех
+    # листах идут только через имена (адресные ссылки ломались при перестройке строк).
     "БазоваяНаценка":  "Настройки!$C$4",
+    "МетодОкругления": "Настройки!$C$6",
     "Округление":      "Настройки!$C$5",
     "СкидкаПоУм":      "Настройки!$C$8",
     "МонтажПоУм":      "Настройки!$C$9",
@@ -1345,6 +1369,13 @@ NAMES = {
     "ПодъёмПоУм":      "Настройки!$C$11",
     "ЗамерПоУм":       "Настройки!$C$12",
     "СрокКП":          "Настройки!$C$13",
+    # Реквизиты компании (строки 16–21) — шапки КП/КП МИНИ ссылаются только через эти имена
+    "НазваниеКомпании": "Настройки!$C$16",
+    "ТелефонКомпании":  "Настройки!$C$17",
+    "ПочтаКомпании":    "Настройки!$C$18",
+    "ИННКомпании":      "Настройки!$C$19",
+    "АдресКомпании":    "Настройки!$C$20",
+    "КонтактноеЛицо":   "Настройки!$C$21",
     # Динамические списки наименований из блоков ПРАЙСА (высота — от ввода, не от формулы)
     "ПР_МАТ_ИМЕНА":    f"OFFSET('МАТЕРИАЛЫ'!$C${P0_1},0,0,COUNTA('МАТЕРИАЛЫ'!$D${P0_1}:$D${P0_N}),1)",
     "Фурнитура_ИМЕНА": f"OFFSET('ФУРНИТУРА'!$C${P1_1},0,0,COUNTA('ФУРНИТУРА'!$C${P1_1}:$C${P1_N}),1)",
