@@ -1,9 +1,16 @@
 let
-    Источник = Folder.Files("P:\Projects\Strata_Basalt\Mebel_Calc\Собранная смета"),
-    // все файлы смет в папке: имя начинается с «АвтоСмета_Pro» (без исключений)
+    Ячейка = Excel.CurrentWorkbook(){[Name="ПутьКФайлу"]}[Content],
+    Путь = Ячейка{0}[Путь],
+    //CELL("filename",A1) возвращает «путь\[файл.xlsx]лист»:
+    // папка поиска — всё до первого «[» (распаковка релиза в любое место)
+    Папка = Text.Start(Путь, Text.PositionOf(Путь, "[") - 1),
+    Источник = Folder.Files(Папка),
+    // файлы смет в папке книги: имя содержит «смета» (АвтоСмета, Смета,
+    // АвтоСмета_Pro Проект и т.п.); временные файлы Excel (~$) отсечены
     Заказы = Table.SelectRows(Источник, each
         [Extension] = ".xlsx"
-        and Text.StartsWith([Name], "АвтоСмета_Pro")),
+        and Text.Contains(Text.Lower([Name]), "смета")
+        and not Text.StartsWith([Name], "~$")),
     Сводки = Table.AddColumn(Заказы, "Сводка", each
         try Excel.Workbook(File.Contents([Folder Path] & [Name]), null, true){[Item = "Сводка", Kind = "Sheet"]}[Data]
         otherwise null),
