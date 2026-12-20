@@ -66,9 +66,10 @@ S2_N = S2_1 + SM_FUR_N - 1
 S3_T, S3_H, S3_1 = S2_N + 1, S2_N + 2, S2_N + 3   # УСЛУГИ
 S3_N = S3_1 + SM_USL_N - 1
 S_SUM_T = S3_N + 1                                # титул промежуточных итогов
-S_SUM_1, S_SUM_2, S_SUM_3, S_SUM_4, S_SUM_5 = range(S_SUM_T + 1, S_SUM_T + 6)
-#   S_SUM_1 мебель и фурнитура · S_SUM_2 услуги · S_SUM_3 скидка % · S_SUM_4 скидка ₽ · S_SUM_5 со скидкой
-S_OB_T = S_SUM_5 + 1                              # титул дополнительных услуг
+S_SUM_1, S_SUM_2, S_SUM_3, S_SUM_4 = range(S_SUM_T + 1, S_SUM_T + 5)
+#   S_SUM_1 стоимость проекта (все три позиции) · S_SUM_2 скидка % ·
+#   S_SUM_3 скидка ₽ (СО ЗНАКОМ МИНУС) · S_SUM_4 со скидкой
+S_OB_T = S_SUM_4 + 1                              # титул дополнительных услуг
 S_OB_1, S_OB_2, S_OB_3, S_OB_4, S_OB_5 = range(S_OB_T + 1, S_OB_T + 6)
 #   S_OB_1 замер · S_OB_2 доставка · S_OB_3 подъём · S_OB_4 монтаж % · S_OB_5 монтаж ₽
 S_TOT = S_OB_5 + 1                                # ИТОГО К ОПЛАТЕ
@@ -80,8 +81,8 @@ K2_T, K2_H, K2_1 = K1_N + 1, K1_N + 2, K1_N + 3
 K2_N = K2_1 + SM_FUR_N - 1
 K3_T, K3_H, K3_1 = K2_N + 1, K2_N + 2, K2_N + 3
 K3_N = K3_1 + SM_USL_N - 1
-K_SUM_T = K3_N + 1                                # титул; строки K_SUM_T+1..+3 (мебель/услуги/скидка)
-K_OB_T = K_SUM_T + 4                              # титул; строки K_OB_T+1..+4 (замер/доставка/подъём/монтаж)
+K_SUM_T = K3_N + 1                                # титул; строки K_SUM_T+1..+2 (стоимость/скидка)
+K_OB_T = K_SUM_T + 3                              # титул; строки K_OB_T+1..+4 (замер/доставка/подъём/монтаж)
 K_TOT = K_OB_T + 5                                # ИТОГО К ОПЛАТЕ
 K_INFO = K_TOT + 3                                # плашка реквизитов компании (4 строки)
 # СПРАВОЧНИКИ (правила зон — ТЗ §4): область списка (границы = именованный диапазон) =
@@ -484,11 +485,10 @@ for label, t, hdr, k1, kn, s1 in KP_SECTIONS:
 KP_LABEL_COLS = ("B", "C", "D", "E", "F", "G")   # подписи B:G, значения H:I
 block_title(kp, K_SUM_T, "ПРОМЕЖУТОЧНЫЕ ИТОГИ", 2, 9)
 KP_SUM = [
-    (K_SUM_T + 1, "Мебель и фурнитура, ₽", f"=IF(СМЕТА!$I${S_SUM_1}>0,СМЕТА!$I${S_SUM_1},\"\")", MONEY2),
-    (K_SUM_T + 2, "Услуги, ₽",             f"=IF(СМЕТА!$I${S_SUM_2}>0,СМЕТА!$I${S_SUM_2},\"\")", MONEY2),
-    # в подписи — процент скидки клиента, динамически из СМЕТА
-    (K_SUM_T + 3, f'="Скидка клиента "&СМЕТА!$I${S_SUM_3}&"%, ₽"',
-     f"=IF(СМЕТА!$I${S_SUM_4}>0,-СМЕТА!$I${S_SUM_4},\"\")", MONEY2),
+    (K_SUM_T + 1, "Стоимость проекта, ₽", f"=IF(СМЕТА!$I${S_SUM_1}>0,СМЕТА!$I${S_SUM_1},\"\")", MONEY2),
+    # скидка — в подписи процент клиента динамически из СМЕТА; значение из СМЕТА (уже со знаком минус)
+    (K_SUM_T + 2, f'="Скидка клиента "&СМЕТА!$I${S_SUM_2}&"%, ₽"',
+     f"=СМЕТА!$I${S_SUM_3}", MONEY2),
 ]
 for r, label, formula, fmt in KP_SUM:
     for col in KP_LABEL_COLS:
@@ -592,11 +592,11 @@ def _kpm_row(r, label, formula, bold=False, fill=None):
 
 
 _kpm_row(KPM_TOT, "Общая стоимость проекта, ₽",
-         f"=СМЕТА!$I${S_SUM_1}+СМЕТА!$I${S_SUM_2}")
+         f"=СМЕТА!$I${S_SUM_1}")
 # процент скидки — живой из ввода скидки СМЕТЫ, как в подписи скидки листа КП
-_kpm_row(KPM_DISC, f'="Скидка на проект "&СМЕТА!$I${S_SUM_3}&" %, ₽"',
-         f'=IF(СМЕТА!$I${S_SUM_4}>0,-СМЕТА!$I${S_SUM_4},"")')
-_kpm_row(KPM_WITH, "Общая стоимость проекта со скидкой, ₽", f"=СМЕТА!$I${S_SUM_5}")
+_kpm_row(KPM_DISC, f'="Скидка на проект "&СМЕТА!$I${S_SUM_2}&" %, ₽"',
+         f"=СМЕТА!$I${S_SUM_3}")
+_kpm_row(KPM_WITH, "Общая стоимость проекта со скидкой, ₽", f"=СМЕТА!$I${S_SUM_4}")
 
 block_title(kpm, KPM_SV_T, "ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ", 2, 7)
 KPM_SV = [
@@ -742,11 +742,10 @@ for label, t, hdr, s1, sn, pr_range, dv_name, samples in SM_BLOCKS:
 
 block_title(sm, S_SUM_T, "ПРОМЕЖУТОЧНЫЕ ИТОГИ", 2, 11)
 SM_SUM = [
-    (S_SUM_1, "Мебель и фурнитура, ₽", f"=SUM(I{S1_1}:I{S1_N})+SUM(I{S2_1}:I{S2_N})", MONEY2, CALC_FILL),
-    (S_SUM_2, "Услуги, ₽",             f"=SUM(I{S3_1}:I{S3_N})",             MONEY2, CALC_FILL),
-    (S_SUM_3, "Скидка клиента, %",     "=СкидкаПоУм",               PCT,    IN_FILL),
-    (S_SUM_4, "Скидка, ₽",             f"=ROUND((I{S_SUM_1}+I{S_SUM_2})*I{S_SUM_3}/100,2)", MONEY2, CALC_FILL),
-    (S_SUM_5, "Сумма со скидкой, ₽",   f"=I{S_SUM_1}+I{S_SUM_2}-I{S_SUM_4}",              MONEY2, CALC_FILL),
+    (S_SUM_1, "Стоимость проекта, ₽", f"=SUM(I{S1_1}:I{S1_N})+SUM(I{S2_1}:I{S2_N})+SUM(I{S3_1}:I{S3_N})", MONEY2, CALC_FILL),
+    (S_SUM_2, "Скидка клиента, %",     "=СкидкаПоУм",               PCT,    IN_FILL),
+    (S_SUM_3, "Скидка, ₽",             f"=-ROUND(I{S_SUM_1}*I{S_SUM_2}/100,2)", MONEY2, CALC_FILL),
+    (S_SUM_4, "Сумма со скидкой, ₽",   f"=I{S_SUM_1}+I{S_SUM_3}",              MONEY2, CALC_FILL),
 ]
 for r, label, formula, fmt, fill in SM_SUM:
     put(sm, f"F{r}", label, font=LBL, align=RIGHT)
@@ -767,7 +766,7 @@ SM_OB = [
              f'=IF($E{S_OB_4}="Нет",0,МонтажПоУм)', PCT, IN_FILL),
     # база монтажа — по выбору Настройки B12 («От суммы со скидкой» / «От суммы до скидки»)
     (S_OB_5, "Монтаж, ₽",
-             f'=IF($E{S_OB_5}="Нет",0,ROUND(IF(МонтажБаза="От суммы со скидкой",$I${S_SUM_5},$I${S_SUM_1}+$I${S_SUM_2})*$I${S_OB_4}/100,2))',
+             f'=IF($E{S_OB_5}="Нет",0,ROUND(IF(МонтажБаза="От суммы со скидкой",$I${S_SUM_4},$I${S_SUM_1})*$I${S_OB_4}/100,2))',
              MONEY2, CALC_FILL),
 ]
 for r, label, formula, fmt, fill in SM_OB:
@@ -783,8 +782,8 @@ sm[f"F{S_OB_4}"].alignment = Alignment(horizontal="right", vertical="center", wr
 sm.row_dimensions[S_OB_4].height = 26
 put(sm, f"F{S_TOT}", "ИТОГО К ОПЛАТЕ, ₽", font=Font(bold=True, size=12), align=RIGHT, fill=TOT_FILL)
 sm.merge_cells(f"F{S_TOT}:H{S_TOT}")
-put(sm, f"I{S_TOT}", f"=IFERROR(ROUNDUP((I{S_SUM_5}+I{S_OB_1}+I{S_OB_2}+I{S_OB_3}+I{S_OB_5})/Округление,0)*Округление,"
-                     f"ROUND(I{S_SUM_5}+I{S_OB_1}+I{S_OB_2}+I{S_OB_3}+I{S_OB_5},2))",
+put(sm, f"I{S_TOT}", f"=IFERROR(ROUNDUP((I{S_SUM_4}+I{S_OB_1}+I{S_OB_2}+I{S_OB_3}+I{S_OB_5})/Округление,0)*Округление,"
+                     f"ROUND(I{S_SUM_4}+I{S_OB_1}+I{S_OB_2}+I{S_OB_3}+I{S_OB_5},2))",
     fmt=MONEY2, font=Font(bold=True, size=12), fill=TOT_FILL, align=RIGHT)
 sm[f"J{S_TOT}"].fill = TOT_FILL   # заливка на весь диапазон слияния I:K
 sm[f"K{S_TOT}"].fill = TOT_FILL
@@ -823,7 +822,7 @@ sm.sheet_format.defaultRowHeight = 15
 for _r in (S1_H, S2_H, S3_H):
     sm.row_dimensions[_r].height = 30
 print_setup(sm, f"A1:M{S_NOTE}")
-dv_list(sm, "Счёт_Проц", f"I{S_SUM_3}")     # скидка клиента
+dv_list(sm, "Счёт_Проц", f"I{S_SUM_2}")     # скидка клиента
 dv_list(sm, "Счёт_Проц", f"I{S_OB_4}")      # монтаж, %
 dv_list(sm, "Счёт_Крупные", f"I{S_OB_1}")   # замер
 dv_list(sm, "Счёт_Крупные", f"I{S_OB_2}")   # доставка
@@ -1113,24 +1112,24 @@ SET_ROWS = [
     (19, "Адрес",                              "г. Москва, ул. Столярная, 1", None, None),
 ]
 for r, label, default, fmt, dvsrc in SET_ROWS:
-    put(st, f"A{r}", label, font=LBL, border=False)
+    put(st, f"B{r}", label, font=LBL, border=False)
     fill = IN_FILL if r != 5 else CALC_FILL
-    put(st, f"B{r}", _set_val(label, default, r in _SET_NUM_ROWS), fmt=fmt, fill=fill)
+    put(st, f"C{r}", _set_val(label, default, r in _SET_NUM_ROWS), fmt=fmt, fill=fill)
     if dvsrc:
-        dv_list(st, dvsrc, f"B{r}")
+        dv_list(st, dvsrc, f"C{r}")
 st.row_dimensions[19].height = 30   # строка «Адрес» — вдвое выше остальных
 # Строка «Адрес» — выравнивание по верхнему краю
-for _a in ("A19", "B19"):
+for _a in ("B19", "C19"):
     st[_a].alignment = Alignment(vertical="top")
 
-# База монтажа (B13) — прямой выбор из двух вариантов, выравнивание по правому краю;
-# источник списка — два значения в скрытых D13:E13 (именованный диапазон Спис_МонтажБаза; см. NAMES ниже).
-st["D13"] = "От суммы со скидкой"
-st["E13"] = "От суммы до скидки"
-for _c in ("D", "E"):
+# База монтажа (C13) — прямой выбор из двух вариантов, выравнивание по правому краю;
+# источник списка — два значения в скрытых E13:F13 (именованный диапазон Спис_МонтажБаза; см. NAMES ниже).
+st["E13"] = "От суммы со скидкой"
+st["F13"] = "От суммы до скидки"
+for _c in ("E", "F"):
     st.column_dimensions[_c].width = 22
     st.column_dimensions[_c].hidden = True
-st["B13"].alignment = Alignment(horizontal="right", vertical="center")
+st["C13"].alignment = Alignment(horizontal="right", vertical="center")
 
 put(st, "A21", "Как пользоваться:", font=Font(bold=True, size=11), border=False)
 HOWTO = [
@@ -1143,8 +1142,9 @@ HOWTO = [
 for i, t in enumerate(HOWTO):
     put(st, f"A{22 + i}", t, font=NOTE_FONT, border=False)
 
-widths(st, {"A": 46, "B": 40})
-print_setup(st, "A1:B26")
+widths(st, {"A": 2.5, "B": 46, "C": 40, "D": 2.5})
+fill_ring(st, 2, 20, 1, 4)   # синяя рамка по гайдлайну: периметр, включая белые строки-разделители
+print_setup(st, "A1:D26")
 
 # =============================================================== 6. СПРАВОЧНИКИ
 sp = wb.create_sheet("СПРАВОЧНИКИ")
@@ -1329,16 +1329,16 @@ if TARGET == "order":
 # =============================================================== именованные диапазоны
 NAMES = {
     # Настройки — строки сдвинуты на 1 вниз (пустая строка после заголовка, гайдлайн 20.12.2026)
-    "БазоваяНаценка":  "Настройки!$B$3",
-    "Округление":      "Настройки!$B$4",
-    "СкидкаПоУм":      "Настройки!$B$7",
-    "МонтажПоУм":      "Настройки!$B$8",
-    "МонтажБаза":      "Настройки!$B$13",
-    "Спис_МонтажБаза": "Настройки!$D$13:$E$13",
-    "ДоставкаПоУм":    "Настройки!$B$9",
-    "ПодъёмПоУм":      "Настройки!$B$10",
-    "ЗамерПоУм":       "Настройки!$B$11",
-    "СрокКП":          "Настройки!$B$12",
+    "БазоваяНаценка":  "Настройки!$C$3",
+    "Округление":      "Настройки!$C$4",
+    "СкидкаПоУм":      "Настройки!$C$7",
+    "МонтажПоУм":      "Настройки!$C$8",
+    "МонтажБаза":      "Настройки!$C$13",
+    "Спис_МонтажБаза": "Настройки!$E$13:$F$13",
+    "ДоставкаПоУм":    "Настройки!$C$9",
+    "ПодъёмПоУм":      "Настройки!$C$10",
+    "ЗамерПоУм":       "Настройки!$C$11",
+    "СрокКП":          "Настройки!$C$12",
     # Динамические списки наименований из блоков ПРАЙСА (высота — от ввода, не от формулы)
     "ПР_МАТ_ИМЕНА":    f"OFFSET('МАТЕРИАЛЫ'!$C${P0_1},0,0,COUNTA('МАТЕРИАЛЫ'!$D${P0_1}:$D${P0_N}),1)",
     "Фурнитура_ИМЕНА": f"OFFSET('ФУРНИТУРА'!$C${P1_1},0,0,COUNTA('ФУРНИТУРА'!$C${P1_1}:$C${P1_N}),1)",
