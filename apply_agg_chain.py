@@ -474,11 +474,13 @@ try:
         cycle(f"A Проект {i} Настройки->C", make_order_fn(i),
               path=os.path.join(FOLDER, f"АвтоСмета_Pro_Проект {i}.xlsx"), backup=False)
     pw.Close(SaveChanges=False)
-    # закрепить первые 5 строк МАТЕРИАЛЫ/ФУРНИТУРА/УСЛУГИ заказов — XML-равка (файлы закрыты)
+    # закрепить первые 5 строк МАТЕРИАЛЫ/ФУРНИТУРА/УСЛУГИ заказов + повтор при печати —
+    # XML-равка (файлы закрыты)
     import freeze_surgery
     for i in (1, 2, 3):
         p = os.path.join(FOLDER, f"АвтоСмета_Pro_Проект {i}.xlsx")
         freeze_surgery.set_freeze(p)
+        freeze_surgery.set_print_titles(p, freeze_surgery.PRINT_TITLES_5)
         print(f"    Проект {i}: закрепление:", freeze_surgery.verify(p))
     pw = excel.Workbooks.Open(os.path.join(FOLDER, "ПРАЙС.xlsx"))
     cycle("G0 Настройки агрегатора (C + рамка + компания)", g0)

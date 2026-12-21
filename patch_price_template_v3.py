@@ -63,6 +63,7 @@ def run(path, fn, label):
         pythoncom.CoUninitialize()
     import freeze_surgery
     freeze_surgery.set_freeze(path)          # закреплённые строки — XML-равкой (файл закрыт)
+    freeze_surgery.set_print_titles(path, freeze_surgery.PRINT_TITLES_5)   # повтор закреплённых при печати
     verify_freeze(path, label)
     pythoncom.CoInitialize()
     excel = win32.DispatchEx("Excel.Application")
