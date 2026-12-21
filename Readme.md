@@ -4,12 +4,12 @@
 
 **Excel-система для мебельной мастерской: каталог и закупки → смета заказа → клиентское КП → общее предложение по подборке заказов**
 
-[![Релиз](https://img.shields.io/github/v/release/mineshanya/autosmeta-pro?label=Релиз)](https://github.com/mineshanya/autosmeta-pro/releases/latest)<br>
-![Excel 2016+](https://img.shields.io/badge/Excel-2016%2B-217346)<br>
-![Без макросов](https://img.shields.io/badge/макросы-нет-brightgreen)<br>
+[![Релиз](https://img.shields.io/github/v/release/mineshanya/autosmeta-pro?label=Релиз)](https://github.com/mineshanya/autosmeta-pro/releases/latest)
+![Excel 2016+](https://img.shields.io/badge/Excel-2016%2B-217346)
+![Без макросов](https://img.shields.io/badge/макросы-нет-brightgreen)
 ![Power Query](https://img.shields.io/badge/Power%20Query-%D0%B0%D0%B2%D1%82%D0%BE%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-0078D4)
 
-[📥 **Скачать последний релиз**](https://github.com/mineshanya/autosmeta-pro/releases/latest)<br>
+[📥 **Скачать актуальную версию**](https://github.com/mineshanya/autosmeta-pro/releases/latest)<br>
 [📖 **Инструкция пользователя (PDF)**](Инструкция%20пользователя/Инструкция_АвтоСмета.pdf)
 
 ![🧾 Клиентское коммерческое предложение, собранное из сметы](Инструкция%20пользователя/Скриншоты/08_КП.png)
